@@ -1,0 +1,22 @@
+name: Development shell
+description: Installs Nix and devenv, so that a job uses the same pinned tools as a developer's machine.
+
+runs:
+  using: composite
+  steps:
+    # Nix and the numerics libraries need more room than a fresh runner leaves.
+    - name: Make room on the disk
+      shell: bash
+      run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+    - uses: cachix/install-nix-action@v32
+    # Verus's formatter and the Worker's build tool are compiled from source, so their result is kept.
+    - uses: nix-community/cache-nix-action@v7
+      with:
+        primary-key: nix-${{ runner.os }}-${{ hashFiles('devenv.nix', 'devenv.lock', 'nix/**') }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-
+    - uses: cachix/cachix-action@v18
+      with:
+        name: devenv
+    - name: Install devenv
+      shell: bash
+      run: nix profile add nixpkgs#devenv
