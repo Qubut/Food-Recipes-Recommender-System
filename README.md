@@ -5,9 +5,17 @@
 <p align="center">
   <a href="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Rust 2024" src="https://img.shields.io/badge/Rust-2024-b7410e?logo=rust">
-  <img alt="Verified with Verus" src="https://img.shields.io/badge/verified%20with-Verus-2f6f4f">
+  <img alt="Verified with Verus" src="https://img.shields.io/badge/verified%20with-Verus-2f6f4f?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEyIDAgMiA0djdjMCA2IDQuMyAxMS4zMDAgMTAgMTMgNS43MDAtMS43MDAgMTAtNyAxMC0xM1Y0em0tMS41MDAgMTctNC41MDAtNC41MDAgMi0yIDIuNTAwIDIuNTAwIDUuNTAwLTUuNTAwIDIgMnoiLz48L3N2Zz4%3D">
   <img alt="Astro 7" src="https://img.shields.io/badge/Astro-7-ff5d01?logo=astro&logoColor=white">
-  <img alt="Linux, macOS and Windows" src="https://img.shields.io/badge/runs%20on-Linux%20%7C%20macOS%20%7C%20Windows-555555">
+  <a href="https://huggingface.co/datasets/Qubut/food-recipes-and-ratings"><img alt="Dataset on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-dataset-ffd21e?logo=huggingface"></a>
+  <a href="https://huggingface.co/Qubut/food-taste-model"><img alt="Trained model on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-model-ffd21e?logo=huggingface"></a>
+</p>
+
+<p align="center">
+  Runs on<br>
+  <a href="#linux"><img alt="Linux" src="https://img.shields.io/badge/Linux-333333?logo=linux&logoColor=white"></a>
+  <a href="#macos"><img alt="macOS" src="https://img.shields.io/badge/macOS-333333?logo=apple&logoColor=white"></a>
+  <a href="#windows"><img alt="Windows" src="https://img.shields.io/badge/Windows-0078d4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTAgMGgxMS40djExLjRIMHpNMTIuNiAwSDI0djExLjRIMTIuNnpNMCAxMi42aDExLjRWMjRIMHpNMTIuNiAxMi42SDI0VjI0SDEyLjZ6Ii8%2BPC9zdmc%2B"></a>
 </p>
 
 <p align="center">
