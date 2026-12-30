@@ -1,0 +1,19 @@
+[package]
+name = "ingredients"
+description = "Turns the texts of a recipe into the food classes the knowledge tables say they contain or possibly contain."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+aho-corasick = "1.1.5"
+filtering = { workspace = true, features = ["derives"] }
+indexmap = "2"
+itertools.workspace = true
+polars = { workspace = true, features = ["lazy"] }
+rust-stemmers = "1.2"
+serde.workspace = true
+unicode-normalization = "0.1.26"
+
+[lints]
+workspace = true
