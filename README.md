@@ -1,6 +1,6 @@
-<h1 align="center">Dinner tonight</h1>
+<h1 align="center">What to eat</h1>
 
-<p align="center">A food recommender that decides what to cook from what is in your fridge.</p>
+<p align="center">A food recommender for breakfast, lunch, dinner and snacks, starting from what is in your fridge.</p>
 
 <p align="center">
   <a href="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml/badge.svg"></a>
@@ -18,7 +18,7 @@
   <a href="#credits">Credits</a>
 </p>
 
-![The fridge page with a suggested dinner](docs/fridge.png)
+![The fridge page with a suggested dish](docs/fridge.png)
 
 ## Features
 
@@ -109,7 +109,7 @@ demo                   # run the app
 ### Data
 
 - [The dataset](https://github.com/Qubut/Food-Recipes-Recommender-System/wiki/The-dataset): recipes and ratings, column by column
-- [Cleaning the data](https://github.com/Qubut/Food-Recipes-Recommender-System/wiki/Cleaning-the-data): serving sizes, and telling a dinner from a dessert
+- [Cleaning the data](https://github.com/Qubut/Food-Recipes-Recommender-System/wiki/Cleaning-the-data): serving sizes, and which dishes suit which meal
 - [The food tables](https://github.com/Qubut/Food-Recipes-Recommender-System/wiki/The-food-tables): what a food holds, how long it keeps, and how to correct a mistake
 - [Halal and kosher rules](https://github.com/Qubut/Food-Recipes-Recommender-System/wiki/Halal-and-kosher-rules): the source of every rule
 
