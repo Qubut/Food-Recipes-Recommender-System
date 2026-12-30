@@ -1,6 +1,6 @@
 /**
  * What the pages cannot do as plain HTML: turn a password into its key, submit a form as soon as a choice
- * changes, and stay in place when a form leads back to the same page.
+ * changes, stay in place when a form leads back to the same page, and say in words what a missing picture shows.
  */
 
 const PLACE = "place";
@@ -39,6 +39,13 @@ document.addEventListener("submit", async (event) => {
   );
   form.submit();
 });
+
+/** The pictures are hosted apart from the pages. One that does not load gives way to its text, which is empty for decoration. */
+const inWords = (picture: HTMLImageElement) =>
+  picture.replaceWith(Object.assign(document.createElement("span"), { textContent: picture.alt }));
+
+for (const picture of [...document.images]) if (picture.complete && picture.naturalWidth === 0) inWords(picture);
+document.addEventListener("error", ({ target }) => target instanceof HTMLImageElement && inWords(target), true);
 
 const place = JSON.parse(sessionStorage.getItem(PLACE) ?? "null");
 sessionStorage.removeItem(PLACE);

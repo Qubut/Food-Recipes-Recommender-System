@@ -45,7 +45,7 @@ const sources = {
                 (own || foods.length > 0) && (
                   <ul class:list={["grid min-h-[9rem] grid-cols-3 items-start gap-[.35rem] border-b-[.32rem] border-white/70 px-[.1rem] pt-[.6rem] pb-[.15rem]", !own && "rounded-t-[.6rem] bg-linear-to-b from-[#d2ebfa]/55 to-transparent"]}>
                     {foods.map((food) => [food.name, keeps(food)] as const).map(([name, time]) => (
-                      <li class="relative grid justify-items-center gap-[.2rem] pb-[.25rem] text-center">
+                      <li class="relative grid justify-items-center gap-[.2rem] pb-[.25rem] text-center not-has-[img]:pt-[2.6rem]">
                         <img src={cutout(name)} alt="" class:list={["h-[7rem] max-w-full object-contain object-bottom drop-shadow-[0_.4rem_.4rem_rgb(11_26_34/.35)]", !own && "frozen opacity-75"]} />
                         <b class="text-[1.1rem] leading-[1.1] font-[620] text-balance wrap-anywhere">{name}</b>
                         {time && <span class="text-[.95rem] leading-[1.1] font-[620] text-[#8a2f12]">{time}</span>}
