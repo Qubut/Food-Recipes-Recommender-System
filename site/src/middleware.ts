@@ -6,8 +6,6 @@ import { createClient } from "./client/client";
 import { notice } from "./lib/cookies";
 import { visitor, zAsked } from "./lib/visitor";
 
-const FROM_VISITOR = ["cookie", "cf-connecting-ip"];
-
 /** Keeps every page private to its visitor. The rest of the policy is in the configuration of the site. */
 const protect = defineMiddleware(async (_, next) => {
   const response = await next();
@@ -15,16 +13,17 @@ const protect = defineMiddleware(async (_, next) => {
   // The forms read the page they came from; other sites learn nothing.
   response.headers.set("referrer-policy", "same-origin");
   response.headers.set("cache-control", "private, no-store");
+  response.headers.set("strict-transport-security", "max-age=31536000");
   return response;
 });
 
 /** Connects the request to the recommender as its visitor, and hands the visitor the session it sets. */
-const connect = defineMiddleware(async ({ request, cookies, locals, url }, next) => {
+const connect = defineMiddleware(async ({ request, clientAddress, cookies, locals, url }, next) => {
   const session: string[] = [];
   const client = createClient({
     baseUrl: "http://api",
     fetch: (input, init) => env.API.fetch(input, init),
-    headers: Object.fromEntries(FROM_VISITOR.map((name) => [name, request.headers.get(name) ?? ""])),
+    headers: { cookie: request.headers.get("cookie") ?? "", "visitor-address": clientAddress },
     throwOnError: true,
   });
   client.interceptors.error.use(

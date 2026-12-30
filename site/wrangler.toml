@@ -1,6 +1,15 @@
 name = "what-to-eat"
 main = "@astrojs/cloudflare/entrypoints/server"
 compatibility_date = "2026-05-01"
+# An older version would otherwise stay reachable at an address of its own.
+preview_urls = false
+
+# Failures are kept for three days. A log of every visit would keep the address of everybody.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false
 
 # The recommender and its accounts. Only this Worker can reach them.
 [[services]]

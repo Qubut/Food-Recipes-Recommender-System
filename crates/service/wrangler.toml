@@ -14,9 +14,28 @@ database_name = "food-counselling"
 # The local database ignores the id; another account needs the one `wrangler d1 create` prints.
 database_id = "185e4d77-1153-4a0c-8b10-68d402e409d8"
 
-# Tries at a password per address and minute. A whole class can share one address, so the limit
-# leaves room for all of them to sign up at once.
+# Failures are kept for three days. A log of every visit would keep the address of everybody.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false
+
+# Limits per minute. A whole class can share one address, so the first two leave room for all of
+# them at once. A page takes about four calls.
+[[ratelimits]]
+name = "CALLS"
+namespace_id = "2"
+simple = { limit = 1200, period = 60 }
+
+# Sign-ups, and tries at a password from one address.
 [[ratelimits]]
 name = "ATTEMPTS"
 namespace_id = "1"
 simple = { limit = 100, period = 60 }
+
+# Logins tried on one name from all addresses together.
+[[ratelimits]]
+name = "GUESSES"
+namespace_id = "3"
+simple = { limit = 20, period = 60 }

@@ -10,6 +10,8 @@ mod entry;
 mod refusal;
 mod store;
 
+use std::sync::Arc;
+
 use assistant::Assistant;
 use assistant::api::{Answer, Defaults, Found, LimitView, Plan, Problem, Trace};
 use assistant::domain::{Request, Stars};
@@ -21,9 +23,12 @@ use serde::{Deserialize, Serialize};
 use snafu::{OptionExt, ensure};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
+use worker::RateLimiter;
 
 use crate::accounts::{Account, Deletion, Login, PasswordChange, SignUp};
-use crate::refusal::{AbsentSnafu, NameTakenSnafu, Refusal, WrongLoginSnafu, WrongPasswordSnafu};
+use crate::refusal::{
+    AbsentSnafu, NameTakenSnafu, Refusal, TooManyTriesSnafu, WrongLoginSnafu, WrongPasswordSnafu,
+};
 use crate::store::{Meal, MealInput, Preferences, Profile, Store};
 
 /// A JSON body, in either direction. One that cannot be read is refused with its reason.
@@ -49,6 +54,8 @@ type Done = Result<StatusCode, Refusal>;
 struct App {
     assistant: &'static Assistant,
     store: Store,
+    /// Counts the logins tried on each name, whichever address they come from.
+    guesses: Arc<RateLimiter>,
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -133,10 +140,12 @@ async fn signup(
 /// Starts a session. The refusal does not say whether the name or the password was wrong.
 #[utoipa::path(post, path = "/api/login",responses((status = 200, body = Account), (status = "default", body = Problem)))]
 async fn login(
-    State(store): State<Store>,
+    State(App { store, guesses, .. }): State<App>,
     jar: CookieJar,
     Json(form): Json<Login>,
 ) -> Result<(CookieJar, Json<Account>), Refusal> {
+    let tried = guesses.limit(form.username.to_ascii_lowercase()).await?;
+    ensure!(tried.success, TooManyTriesSnafu);
     let account = store.log_in(form).await?.context(WrongLoginSnafu)?;
     Ok((jar.add(store.sign_in(&account).await?), Json(account)))
 }

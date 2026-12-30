@@ -5,6 +5,7 @@
 //!
 //! All tests share the Workers one after another, so each signs up names of its own.
 
+use std::borrow::Cow;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -120,12 +121,12 @@ impl Reply {
 /// Somebody at the site, with the session cookie they hold, if any.
 struct Visitor {
     cookie: String,
-    address: &'static str,
+    address: Cow<'static, str>,
 }
 
 const GUEST: Visitor = Visitor {
     cookie: String::new(),
-    address: "192.0.2.1",
+    address: Cow::Borrowed("192.0.2.1"),
 };
 
 impl Visitor {
@@ -149,7 +150,7 @@ impl Visitor {
             .method(method)
             .uri(variable(worker) + uri)
             .header(header::COOKIE, &self.cookie)
-            .header("cf-connecting-ip", self.address)
+            .header("visitor-address", &*self.address)
             .header(header::CONTENT_TYPE, "application/json")
             .body(body)
             .expect("request");
@@ -279,6 +280,7 @@ fn every_page_carries_the_headers_and_an_unknown_one_is_404() {
         assert_eq!(headers["x-content-type-options"], "nosniff", "{page}");
         assert_eq!(headers["referrer-policy"], "same-origin", "{page}");
         assert_eq!(headers["cache-control"], "private, no-store", "{page}");
+        assert!(headers.contains_key("strict-transport-security"), "{page}");
         let policy = headers["content-security-policy"].to_str().expect("ASCII");
         assert!(policy.contains("script-src 'self'"), "{page}: {policy}");
         assert!(
@@ -593,12 +595,46 @@ fn a_session_ends_when_its_time_is_over() {
 #[test]
 #[ignore = "needs the running Worker; use check-service"]
 fn an_address_that_tries_too_often_is_refused_and_others_are_not() {
-    let form = || json!({"username": "nobody", "key": key(PASSWORD)});
-    let guesser = Visitor {
-        address: "192.0.2.2",
+    // Within one IPv6 network every address belongs to the same connection.
+    let networks: [fn(usize) -> String; 2] = [
+        |_| "192.0.2.2".to_owned(),
+        |n| format!("2001:db8:0:1::{n:x}"),
+    ];
+    for address in networks {
+        assert!((0..210).any(|n| try_password(address(n), &format!("nobody-{n}")) == 429));
+    }
+    for other in ["192.0.2.3", "2001:db8:0:2::1"] {
+        assert_eq!(try_password(other.to_owned(), "nobody"), 401);
+    }
+}
+
+#[test]
+#[ignore = "needs the running Worker; use check-service"]
+fn a_name_that_is_guessed_from_many_addresses_is_refused_and_others_are_not() {
+    let guess = |n, name| try_password(format!("198.51.100.{n}"), name);
+    // Capital letters name the same account.
+    let names = ["victim", "Victim"].into_iter().cycle();
+    assert!((0..50).zip(names).any(|(n, name)| guess(n, name) == 429));
+    assert_eq!(guess(1, "bystander"), 401);
+}
+
+#[test]
+#[ignore = "needs the running Worker; use check-service"]
+fn an_address_that_floods_the_api_is_refused_and_others_are_not() {
+    let flood = Visitor {
+        address: "203.0.113.1".into(),
         ..GUEST
     };
-    let tries = (0..210).map(|_| guesser.send("POST", "/api/login", form()).status);
-    assert!(tries.into_iter().any(|status| status == 429));
-    GUEST.gets(401, [("POST", "/api/login", form())]);
+    assert!((0..2500).any(|_| flood.send("GET", "/api/defaults", NONE).status == 429));
+    GUEST.read("/api/defaults");
+}
+
+/// The status of a login with a wrong password.
+fn try_password(address: String, username: &str) -> u16 {
+    let form = json!({"username": username, "key": key(PASSWORD)});
+    let visitor = Visitor {
+        address: address.into(),
+        ..GUEST
+    };
+    visitor.send("POST", "/api/login", form).status
 }

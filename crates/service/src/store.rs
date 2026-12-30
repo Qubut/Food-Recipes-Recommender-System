@@ -88,7 +88,8 @@ pub struct Profile {
 pub struct Store(pub(crate) Arc<D1Database>);
 
 impl Store {
-    /// Everything the account stored: preferences, current ratings and the meal log.
+    /// What the account stored: preferences and the latest ratings and meals. Every page reads
+    /// this, and the database allows a number of rows a day, so a long history is not read whole.
     #[worker::send]
     pub async fn profile(&self, account: &Account) -> worker::Result<Profile> {
         #[derive(Deserialize)]
@@ -103,13 +104,14 @@ impl Store {
             )?,
             query!(
                 &self.0,
-                "SELECT recipe, name, stars, at FROM rating WHERE account = ? ORDER BY at DESC",
+                "SELECT recipe, name, stars, at FROM rating WHERE account = ?
+                 ORDER BY at DESC LIMIT 500",
                 &account.id
             )?,
             query!(
                 &self.0,
                 "SELECT id, day, name, recipe, grams, kcal, protein, carbohydrates, fat, at
-                 FROM meal WHERE account = ? ORDER BY day DESC, at ASC",
+                 FROM meal WHERE account = ? ORDER BY day DESC, at DESC LIMIT 500",
                 &account.id
             )?,
         ];
