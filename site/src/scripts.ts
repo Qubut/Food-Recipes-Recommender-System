@@ -1,9 +1,19 @@
 /**
  * What the pages cannot do as plain HTML: turn a password into its key, submit a form as soon as a choice
- * changes, stay in place when a form leads back to the same page, and say in words what a missing picture shows.
+ * changes, stay in place when a form leads back to the same page, say in words what a missing picture shows,
+ * and tell the site that frames them which page is open.
  */
+import { PUBLIC_HOME } from "astro:env/client";
 
 const PLACE = "place";
+
+// The frame's own address bar never changes, so the site around it shows the page in its address instead.
+// A browser that keeps no cookies in a frame has to open the pages on their own.
+if (parent !== self) {
+  document.cookie = "kept=1; Path=/; Secure; SameSite=None; Partitioned";
+  const page = { path: location.pathname + location.search, title: document.title, kept: document.cookie.includes("kept=1") };
+  parent.postMessage(page, PUBLIC_HOME);
+}
 
 /**
  * What the server gets in place of the password. The many rounds make each guess slow for somebody who

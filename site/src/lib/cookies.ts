@@ -6,6 +6,9 @@ import { zPreferences } from "../client/zod.gen";
 /** JSON short enough for a cookie: a browser drops a longer one without a word. */
 const zText = z.string().refine((text) => encodeURIComponent(text).length <= 4000, "This browser cannot keep more.");
 
+/** The pages also run in a frame on another site. `partitioned` lets the browser keep a cookie there, for that site alone. */
+const HERE = { path: "/", httpOnly: true, secure: true, sameSite: "none", partitioned: true } as const;
+
 /** A value kept in the visitor's browser: for `maxAge` seconds, or until the browser is closed. */
 function kept<S extends z.ZodType>(name: string, shape: S, maxAge?: number) {
   const json = z.codec(zText, shape, {
@@ -25,9 +28,9 @@ function kept<S extends z.ZodType>(name: string, shape: S, maxAge?: number) {
     write(cookies: AstroCookies, value: z.output<S>) {
       const { data, error } = json.safeEncode(value);
       if (error) throw new ActionError({ code: "CONTENT_TOO_LARGE", message: error.issues[0]?.message });
-      cookies.set(name, data, { path: "/", httpOnly: true, secure: true, sameSite: "lax", maxAge });
+      cookies.set(name, data, { ...HERE, maxAge });
     },
-    remove: (cookies: AstroCookies) => cookies.delete(name, { path: "/" }),
+    remove: (cookies: AstroCookies) => cookies.delete(name, HERE),
   };
 }
 

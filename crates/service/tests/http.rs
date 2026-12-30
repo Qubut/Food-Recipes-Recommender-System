@@ -107,7 +107,8 @@ impl Reply {
             "__Host-session=",
             "HttpOnly",
             "Secure",
-            "SameSite=Lax",
+            "SameSite=None",
+            "Partitioned",
             "Path=/",
         ] {
             assert!(set.contains(guard), "{guard} is missing: {set}");
@@ -281,7 +282,7 @@ fn every_page_carries_the_headers_and_an_unknown_one_is_404() {
         let policy = headers["content-security-policy"].to_str().expect("ASCII");
         assert!(policy.contains("script-src 'self'"), "{page}: {policy}");
         assert!(
-            policy.contains("frame-ancestors 'none'"),
+            policy.contains("frame-ancestors https://qubut.github.io;"),
             "{page}: {policy}"
         );
         assert!(
@@ -290,6 +291,24 @@ fn every_page_carries_the_headers_and_an_unknown_one_is_404() {
         );
     }
     assert_eq!(GUEST.send("GET", "/api/nope", NONE).status, 404);
+}
+
+/// The cookies travel with requests from other sites, so the pages themselves must refuse a form
+/// that another site sends.
+#[test]
+#[ignore = "needs the running Workers; use check-service"]
+fn a_form_from_another_site_is_refused() {
+    let post = |origin: &str| {
+        let sent = ureq::post(variable("PAGES") + "/account")
+            .config()
+            .http_status_as_error(false)
+            .build()
+            .header(header::ORIGIN, origin)
+            .send_form([("username", "sam")]);
+        sent.expect("an answer").status().as_u16()
+    };
+    assert_eq!(post("https://example.com"), 403);
+    assert_eq!(post(&variable("PAGES")), 200);
 }
 
 #[test]

@@ -234,14 +234,16 @@ fn digest(secret: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(secret))
 }
 
-/// The session cookie: out of reach of scripts, sent over HTTPS or to this machine only, and not
-/// with a request another site starts. With zero seconds the browser drops it.
+/// The session cookie: out of reach of scripts, and sent over HTTPS or to this machine only. The
+/// pages also run in a frame on another site, so the browser keeps one cookie for each site they are
+/// opened on. The pages refuse a form another site sends. With zero seconds the browser drops it.
 fn cookie(token: String, seconds: i64) -> Cookie<'static> {
     Cookie::build((COOKIE, token))
         .path("/")
         .http_only(true)
         .secure(true)
-        .same_site(SameSite::Lax)
+        .same_site(SameSite::None)
+        .partitioned(true)
         .max_age(Duration::seconds(seconds))
         .build()
 }
