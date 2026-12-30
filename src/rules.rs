@@ -65,6 +65,7 @@ struct RulesFile {
     /// Folder of the knowledge tables.
     knowledge: PathBuf,
     quantile: f64,
+    not_food: BTreeSet<String>,
     unchecked: BTreeMap<Choice, Vec<String>>,
     swaps: BTreeMap<String, String>,
 }
@@ -106,6 +107,8 @@ pub struct Rules {
     /// Quantile at which minutes and steps count as the highest, so one extreme dish cannot
     /// compress the scale of every other dish.
     pub quantile: f64,
+    /// Entries of the ingredient lists that nobody eats, such as a toothpick.
+    not_food: BTreeSet<String>,
     /// What an ingredient list cannot show, by limit name.
     pub unchecked: BTreeMap<Choice, Vec<String>>,
     /// Each ingredient that may be replaced, and by what, in name order.
@@ -155,6 +158,7 @@ impl Rules {
             knowledge: Knowledge::new(phrases, foods.corrected(facts))?,
             foods,
             quantile: file.quantile,
+            not_food: file.not_food,
             unchecked: file.unchecked,
             swaps: file.swaps,
             aliases: Aliases(aliases.collect()),
@@ -263,8 +267,9 @@ impl Rules {
             let words = words.swapped(&folded(from), &folded(to))?;
             Some(self.knowledge.held(&words))
         };
+        let food = row.ingredients.difference(&self.not_food);
         Reading {
-            ingredients: self.aliases.canonical_all(&row.ingredients),
+            ingredients: self.aliases.canonical_all(food),
             held: self.knowledge.held(&words),
             swapped: self.swaps.iter().map(swapped).collect(),
         }

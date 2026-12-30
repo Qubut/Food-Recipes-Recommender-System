@@ -286,6 +286,21 @@ fn cooking_words_in_the_directions_bring_no_food_into_a_dish() {
     assert_eq!(held, Held::default());
 }
 
+/// Nobody buys "as desired", but the rest of the dish is judged as before.
+#[test]
+fn what_nobody_eats_is_not_an_ingredient_and_hides_no_allergen() {
+    let kebab = ["peanut sauce", "toothpick", "chicken", "as desired"];
+    let catalogue = catalogue([dish("Kebab", "Grill.", &kebab)]);
+    let names = catalogue.ingredients(&catalogue.recipes[0]);
+    let names = names.map(|ingredient| ingredient.name.as_str());
+    assert!(names.eq(["chicken", "peanut sauce"]));
+    let held = catalogue.recipes[0].held as usize;
+    assert_eq!(
+        catalogue.verdicts[&Choice::Allergy(Class::Peanut)][held],
+        Verdict::Forbidden
+    );
+}
+
 #[test]
 fn only_the_religious_diets_say_what_they_cannot_check() {
     let unchecked = |name: &str| {
