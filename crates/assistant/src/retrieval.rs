@@ -20,6 +20,8 @@ pub struct Candidates<'a> {
     pub choices: Vec<Choice>,
     /// What the choices make of each entry of [`Catalogue::held`].
     judged: Vec<Verdict>,
+    /// Whether the pantry covers each entry of [`Catalogue::ingredients`].
+    owned: Vec<bool>,
     /// What each portion costs, before any rating or criticism counts.
     pub costs: Vec<Candidate>,
     /// What each dish gives; taste and novelty are nothing until the ratings are read.
@@ -108,6 +110,7 @@ impl<'a> Candidates<'a> {
             rescues: saved.into_iter().map(share).collect(),
             features,
             choices,
+            owned,
             costs,
             weights,
         }
@@ -116,6 +119,11 @@ impl<'a> Candidates<'a> {
     /// What the person's choices make of a dish that holds entry `held` of the catalogue's list.
     pub(crate) fn verdict(&self, held: u32) -> Verdict {
         self.judged[held as usize]
+    }
+
+    /// Whether the pantry covers the ingredient at `place`.
+    pub(crate) fn owns(&self, place: u32) -> bool {
+        self.owned[place as usize]
     }
 }
 
