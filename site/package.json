@@ -21,5 +21,13 @@
     "@astrojs/check": "0.9.12",
     "@hey-api/openapi-ts": "0.99.0",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0",
+    "js-yaml": "^4.3.2",
+    "semver": "^7.8.6"
   }
 }
