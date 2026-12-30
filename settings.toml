@@ -53,6 +53,16 @@ known_share = 0.9
 k = 3
 active_from = 5
 
+[pipeline]
+switch_at = 3
+pool = 60
+k = 3
+# A dish eaten this many days ago counts half as familiar as one eaten today. The Chinese Dietary
+# Guidelines 2022 count variety by the week: at least 25 different foods in seven days.
+familiar_days = 7.0
+# A food nobody knows the storage time of, or one past its time, counts as keeping a year.
+keeps_long = 365
+
 [benchmark]
 # Two close methods swap places from sample to sample when only 2,000 people are judged.
 people = 20000
@@ -72,3 +82,67 @@ runs = "artifacts/runs"
 relative_tolerance = 0.10
 absolute_tolerance = 0.3
 neighbours = 5
+
+[knowledge]
+rules = "rules.toml"
+# Name and canonical name; a missing file means every ingredient stands for itself.
+aliases = "tables/ingredients.csv"
+# An ingredient in at least this share of all dishes counts as at home, unless a requested
+# limit forbids its class.
+staple_share = 0.15
+
+# What is known about each ingredient. `table` gives the row of `times` that means it, the other
+# names that stand for the same food, where the knowledge tables are wrong about what it holds, and
+# its picture. `times` is the FoodKeeper table of the US Department of Agriculture.
+[knowledge.foods]
+table = "tables/foods.csv"
+times = "tables/foodkeeper.csv"
+# Columns that hold a time. DOP is the date of purchase.
+unopened = ["DOP_Refrigerate", "Refrigerate", "DOP_Pantry", "Pantry"]
+otherwise = ["Refrigerate_After_Opening", "Pantry_After_Opening", "DOP_Freeze", "Freeze"]
+freezer = ["DOP_Freeze", "Freeze"]
+days = { day = 1, week = 7, month = 30, year = 365 }
+
+# Share of the day's energy and macronutrients each meal aims at. Chinese Dietary Guidelines
+# 2022, principle 6, section 1 (如何安排一日三餐的时间和食物量): "早餐提供的能量应占全天总能量的
+# 25%-30%，午餐占30%-40%、晚餐占30%-35%。" Each share is the midpoint of its range. The guideline
+# gives no snack share; the snack share is what the three meals leave.
+#
+# `kinds` are the kinds of dishes offered for the meal. A side goes with another dish, so no meal
+# offers one alone; it can still be searched and logged.
+[meals]
+breakfast = { share = 0.275, kinds = ["breakfast"] }
+lunch = { share = 0.35, kinds = ["main", "soup", "salad"] }
+dinner = { share = 0.325, kinds = ["main", "soup", "salad"] }
+snack = { share = 0.05, kinds = ["snack", "dessert", "drink", "bread"] }
+
+[defaults]
+# Course notes: one logged meal is 300 g and the day has 2200 kcal.
+portion = 300.0
+kcal_per_day = 2200.0
+# Regulation (EU) 1169/2011 Annex XIII part B reference intakes for 2000 kcal are fat 70 g,
+# carbohydrate 260 g and protein 50 g; scaled by 2200 / 2000 = 1.1.
+protein_per_day = 55.0
+carbohydrates_per_day = 286.0
+fat_per_day = 77.0
+
+[defaults.weights]
+taste = 1.0
+nutrition = 1.0
+effort = 1.0
+pantry = 1.0
+novelty = 1.0
+
+# Clock hours of each meal, for the meal a page shows as now: from is included, to is not.
+# Any other hour is a snack. These are a plain convention of this app, not a guideline figure.
+[defaults.meal_hours.breakfast]
+from = 5
+to = 10
+
+[defaults.meal_hours.lunch]
+from = 11
+to = 15
+
+[defaults.meal_hours.dinner]
+from = 17
+to = 21

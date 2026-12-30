@@ -3,6 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
+use assistant::api::Defaults;
+use assistant::meals::Meals;
+use assistant::pipeline::PipelineConfig;
 use serde::Deserialize;
 use snafu::{ResultExt, Snafu};
 
@@ -11,6 +14,7 @@ use crate::eval::benchmark::BenchmarkConfig;
 use crate::eval::evaluation::EvaluationConfig;
 use crate::models::Methods;
 use crate::models::matching::MatchingConfig;
+use crate::rules::KnowledgeConfig;
 
 /// Why no command can start: the settings file is missing or says something nobody reads.
 #[derive(Debug, Snafu)]
@@ -39,7 +43,13 @@ pub struct Settings {
     pub evaluation: EvaluationConfig,
     pub serving: ServingConfig,
     pub benchmark: BenchmarkConfig,
+    pub pipeline: PipelineConfig,
     pub model: Model,
+    pub knowledge: KnowledgeConfig,
+    /// What each meal of the day is made of.
+    pub meals: Meals,
+    /// Values a request page starts from.
+    pub defaults: Defaults,
 }
 
 /// Where the course recipes are and how their text columns are read.

@@ -2,5 +2,7 @@
 
 pub mod data;
 pub mod eval;
+pub mod foods;
 pub mod models;
+pub mod rules;
 pub mod settings;

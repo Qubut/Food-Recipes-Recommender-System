@@ -1,0 +1,40 @@
+# What is said about dishes besides the code. Which food classes an ingredient holds comes from the
+# knowledge tables; the diets themselves are defined in the filtering crate.
+
+# The folder of the knowledge tables: phrase_classes.parquet and phrases.parquet.
+knowledge = "tables/classes"
+
+# The share of all dishes below the one that counts as the slowest and the most laborious.
+quantile = 0.99
+
+# What an ingredient list cannot show about a diet, shown to the person as "check the label".
+[unchecked]
+halal = [
+    "How the animal was slaughtered is not shown in an ingredient list.",
+    "Whether a meat product is halal-certified is not shown in an ingredient list.",
+]
+kosher = [
+    "How the animal was slaughtered is not shown in an ingredient list.",
+    "Whether wine or grape products are kosher-certified is not shown in an ingredient list.",
+    "Whether cheese was made with animal rennet is not shown in an ingredient list.",
+]
+
+[swaps]
+"chicken broth" = "vegetable broth"
+"beef broth" = "vegetable broth"
+"butter" = "olive oil"
+"milk" = "soy milk"
+"heavy cream" = "coconut cream"
+"gelatin" = "agar"
+"honey" = "maple syrup"
+"worcestershire sauce" = "soy sauce"
+"white wine" = "vegetable broth"
+"red wine" = "vegetable broth"
+"bacon" = "tofu"
+"ground beef" = "lentil"
+"mascarpone cheese" = "ricotta cheese"
+"cream cheese" = "silken tofu"
+"ricotta cheese" = "silken tofu"
+"egg noodle" = "rice noodle"
+"lard" = "vegetable shortening"
+"peanut butter" = "tahini"
