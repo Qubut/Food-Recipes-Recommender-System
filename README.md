@@ -82,11 +82,12 @@ For all 58,424 recipes and 3.8 million ratings:
 
 ```sh
 devenv shell           # open the environment
-git lfs pull           # download the dataset, if the clone did not
+download               # fetch the dataset and the trained model from Hugging Face
 prepare                # join the recipes with their ratings
-train                  # train the taste model
 demo                   # run the app
 ```
+
+`train` trains the model on your own computer instead.
 
 ## Documentation
 
