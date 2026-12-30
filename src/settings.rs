@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use assistant::AssistantConfig;
 use assistant::api::Defaults;
 use assistant::meals::Meals;
 use assistant::pipeline::PipelineConfig;
@@ -47,11 +48,14 @@ pub struct Settings {
     pub pipeline: PipelineConfig,
     pub model: Model,
     pub knowledge: KnowledgeConfig,
+    pub assistant: AssistantConfig,
     /// What each meal of the day is made of.
     pub meals: Meals,
     pub kinds: KindConfig,
     /// Values a request page starts from.
     pub defaults: Defaults,
+    /// The file that holds the whole assistant, ready to answer.
+    pub packed: PathBuf,
 }
 
 /// Where the course recipes are and how their text columns are read.

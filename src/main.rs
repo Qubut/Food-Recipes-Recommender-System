@@ -7,6 +7,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 use food_counsellor::data::{self, Tables};
 use food_counsellor::eval::benchmark::compare;
 use food_counsellor::eval::evaluation::Split;
+use food_counsellor::pack;
 use food_counsellor::settings::Settings;
 use polars::prelude::{CsvWriter, SerWriter};
 use snafu::{ResultExt, Whatever};
@@ -39,6 +40,9 @@ enum Command {
         #[arg(long, value_enum, default_value_t = Period::Validation)]
         on: Period,
     },
+    /// Write the prepared tables, the rules and the trained model as the one file the Worker
+    /// carries. Run it again after any of them changes.
+    Pack,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -128,6 +132,11 @@ fn main() -> Result<(), Whatever> {
             )
             .whatever_context("evaluation failed")?;
             println!("{scores}");
+        }
+        Command::Pack => {
+            pack::load(&settings)
+                .and_then(|assistant| pack::save(&assistant, &settings.packed))
+                .whatever_context("the assistant cannot be packed")?;
         }
     }
     Ok(())

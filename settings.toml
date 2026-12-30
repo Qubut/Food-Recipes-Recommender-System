@@ -1,5 +1,8 @@
 # Every tunable value and every fact about the source files lives here.
 
+# The one file the Worker carries: dishes, rules and models, ready to answer.
+packed = "artifacts/assistant.bin"
+
 # `prepare` writes these files, one for each table of data/recipes.sqlite.
 [recipes]
 path = "artifacts/raw/recipes.csv"
@@ -145,6 +148,20 @@ unopened = ["DOP_Refrigerate", "Refrigerate", "DOP_Pantry", "Pantry"]
 otherwise = ["Refrigerate_After_Opening", "Pantry_After_Opening", "DOP_Freeze", "Freeze"]
 freezer = ["DOP_Freeze", "Freeze"]
 days = { day = 1, week = 7, month = 30, year = 365 }
+
+[assistant]
+# {slug} is the portal's slug of the dish.
+url = "http://allrecipes.com/recipe/{slug}/detail.aspx"
+find_limit = 10
+plan_size = 3
+# Weight of the share of missing ingredients the plan already buys, from 0 to 1. At 1 it counts as
+# much as the wish the person weighs most.
+plan_share = 1.0
+# Liked dishes compared when a reason is written, and shared ingredients named in it.
+explain_likes = 3
+explain_shared = 3
+# Days left from which a reason says that a dish uses up a food in time.
+explain_soon = 3
 
 # Share of the day's energy and macronutrients each meal aims at. Chinese Dietary Guidelines
 # 2022, principle 6, section 1 (如何安排一日三餐的时间和食物量): "早餐提供的能量应占全天总能量的
