@@ -1,6 +1,8 @@
 { ... }:
 
 {
+  imports = [ ./nix/verus.nix ];
+
   cachix.enable = false;
   dotenv.disableHint = true;
 
