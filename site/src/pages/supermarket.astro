@@ -1,0 +1,57 @@
+---
+import { actions } from "astro:actions";
+import Chip from "../components/Chip.astro";
+import Dish from "../components/Dish.astro";
+import Notes from "../components/Notes.astro";
+import Remove from "../components/Remove.astro";
+import Layout from "../layouts/Layout.astro";
+import { shopping } from "../lib/cookies";
+import { question, serverSettings } from "../lib/visitor";
+
+const { api } = Astro.locals;
+const { defaults } = await serverSettings(api);
+const { data: plan } = await api.plan({ body: question(Astro.locals, defaults) });
+const added = shopping.read(Astro.cookies) ?? [];
+/** What several dishes need comes first. */
+const list = plan.shopping.toSorted((a, b) => b.dishes.length - a.dishes.length || a.ingredient.localeCompare(b.ingredient));
+---
+
+<Layout title="Supermarket" temperature={0.35} light={plan.dishes[0]?.recipe}>
+  <Notes empty={plan.dishes.length === 0} />
+  <div class="grid items-start gap-gap lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
+    <section class="pane grid gap-[.8em] p-[clamp(1em,1.6vw,1.6em)]">
+      <h1 class="display text-title">To buy</h1>
+      <p class="text-label text-dim">For dishes over the next days that share ingredients.</p>
+      <ul class="divide-y divide-white/12">
+        {
+          list.map(({ ingredient, dishes }) => (
+            <li>
+              <label class="group flex min-h-[44px] flex-wrap items-center gap-x-[.8em] gap-y-[.2em] py-[.35em] has-checked:opacity-45">
+                <input type="checkbox" class="size-[1.5rem] accent-ember" />
+                <Chip name={ingredient} />
+                <span class="text-small text-dim">{dishes.join(", ")}</span>
+              </label>
+            </li>
+          ))
+        }
+      </ul>
+      {
+        added.length > 0 && (
+          <form method="POST" action={actions.unshop} class="grid gap-[.5em]">
+            <h2>Added by you</h2>
+            <ul class="flex flex-wrap gap-[.5em]">
+              {added.map((name) => (
+                <li>
+                  <Chip name={name}>
+                    <Remove name="ingredient" value={name} label={`Remove ${name}`} class="-mr-[.9em]" />
+                  </Chip>
+                </li>
+              ))}
+            </ul>
+          </form>
+        )
+      }
+    </section>
+    <div class="grid gap-gap sm:grid-cols-2">{plan.dishes.map((dish) => <Dish dish={dish} />)}</div>
+  </div>
+</Layout>

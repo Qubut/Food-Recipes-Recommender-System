@@ -1,0 +1,13 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+/** The cross that sends its form with the name and value of what to take away. */
+interface Props extends HTMLAttributes<"button"> {
+  /** What a screen reader says, since the cross alone names nothing. */
+  label: string;
+}
+
+const { label, class: place, ...button } = Astro.props;
+---
+
+<button aria-label={label} class:list={["grid size-[44px] shrink-0 place-items-center text-[1.3em]", place]} {...button}>×</button>
