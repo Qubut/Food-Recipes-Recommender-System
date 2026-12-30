@@ -1,4 +1,6 @@
 /data/*
+!/data/recipes.sqlite
+!/data/README.md
 /artifacts/
 /target/
 /.devenv*
