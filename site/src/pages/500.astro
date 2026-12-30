@@ -1,0 +1,16 @@
+---
+import Head from "../components/Head.astro";
+
+/** Stands alone, because the recommender may be what failed. */
+---
+
+<!doctype html>
+<html lang="en">
+  <Head title="Something broke" />
+  <body class="grid min-h-screen place-items-center p-[2em]">
+    <section class="pane grid justify-items-start gap-[1em] p-[2em]" role="alert">
+      <h1 class="display text-title">The kitchen did not answer</h1>
+      <a class="btn btn-warm" href="">Try again</a>
+    </section>
+  </body>
+</html>

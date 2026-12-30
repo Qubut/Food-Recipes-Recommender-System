@@ -1,0 +1,59 @@
+---
+import Head from "../components/Head.astro";
+import { dishPhoto } from "../lib/show";
+
+interface Props {
+  title: string;
+  /** 0 is cold, only possible; 1 is warm, already yours. */
+  temperature: number;
+  /** The dish whose photograph lights the room. */
+  light?: number;
+}
+
+const { title, temperature, light } = Astro.props;
+const { visitor, notice } = Astro.locals;
+const pages = [
+  ["/", "Fridge"],
+  ["/supermarket", "Supermarket"],
+  ["/limits", "Limits"],
+  ["/account", visitor?.username ?? "Log in"],
+] as const;
+---
+
+<!doctype html>
+<html lang="en" style={`--t: ${temperature.toFixed(2)}`}>
+  <Head title={title} />
+  <body class="relative min-h-screen overflow-x-hidden">
+    {
+      light !== undefined && (
+        <div
+          class="fixed -inset-[10%] -z-1 bg-cover bg-center opacity-55 blur-[70px] brightness-50 saturate-130"
+          style={`background-image: url(${dishPhoto(light)})`}
+          aria-hidden="true"
+        />
+      )
+    }
+    <div class="mx-auto grid max-w-[100rem] grid-cols-1 gap-gap p-[clamp(14px,2vw,40px)]">
+      <header class="pane flex items-center justify-between rounded-full! py-[.4em] pr-[.6em] pl-[1.3em] max-sm:px-[.4em]">
+        <b class="display max-sm:hidden">Dinner tonight</b>
+        <nav aria-label="Pages" class="flex min-w-0 max-sm:w-full max-sm:justify-between sm:gap-[.3em]">
+          {
+            pages.map(([href, label]) => (
+              <a
+                href={href}
+                data-astro-prefetch
+                aria-current={Astro.url.pathname === href ? "page" : undefined}
+                class="btn bg-transparent px-[1em] font-[520] text-dim shadow-none not-last:shrink-0 last:min-w-0 aria-current:text-text max-sm:px-[.7em]"
+              >
+                <span class="max-w-[9em] truncate">{label}</span>
+              </a>
+            ))
+          }
+        </nav>
+      </header>
+      {notice && <p role="status" class="pane px-[1.3em] py-[.7em] text-label">{notice}</p>}
+      <main class="grid grid-cols-1 gap-gap"><slot /></main>
+    </div>
+    <script src="../scripts.ts"></script>
+  </body>
+</html>

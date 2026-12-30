@@ -1,0 +1,8 @@
+name = "food-counselling"
+main = "@astrojs/cloudflare/entrypoints/server"
+compatibility_date = "2026-05-01"
+
+# The recommender and its accounts. Only this Worker can reach them.
+[[services]]
+binding = "API"
+service = "food-counselling-api"
