@@ -27,6 +27,12 @@
         height: 100dvh;
         border: 0;
       }
+      p {
+        max-width: 30em;
+        margin: 20vh auto;
+        padding: 0 1.5em;
+        font: 1.2rem/1.5 Georgia, serif;
+      }
     </style>
   </head>
   <body>
@@ -39,9 +45,17 @@
       // An address may name any site after the #, and only the app belongs in this window.
       frame.src = asked.origin === APP ? asked : APP;
 
+      // The free plan answers a number of visits a day; after that the frame stays empty until midnight UTC.
+      const silence = setTimeout(() => {
+        const sorry = document.createElement("p");
+        sorry.textContent = "The app is not answering. It has a limit of visits per day, so please try again tomorrow.";
+        frame.replaceWith(sorry);
+      }, 20_000);
+
       addEventListener("message", ({ origin, data }) => {
         // Browser extensions send messages of their own from inside the frame.
         if (origin !== APP || typeof data?.path !== "string") return;
+        clearTimeout(silence);
         if (data.kept === false) return location.replace(APP + data.path);
         history.replaceState(null, "", `#${data.path}`);
         document.title = data.title;
