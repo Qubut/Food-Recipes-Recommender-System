@@ -53,5 +53,16 @@ in
       description = "compare the kept model with the simpler methods";
       exec = ''cd "$DEVENV_ROOT" && cargo run --release --quiet -- evaluate "$@"'';
     };
+    label-courses = {
+      description = "label the recipes of food.com with what each is served as";
+      exec = ''
+        set -euo pipefail
+        cd "$DEVENV_ROOT"
+        mkdir -p artifacts/raw
+        curl --fail --location --output artifacts/raw/food-com.parquet \
+          https://huggingface.co/datasets/everyinfra/food-com-recipes-user-reviews/resolve/a4a0936ff5ecfa3146610c679421587280a99ca2/data/RAW_recipes.parquet
+        cargo run --release --quiet -- courses
+      '';
+    };
   };
 }

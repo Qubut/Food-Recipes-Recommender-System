@@ -4,6 +4,8 @@
 //! recipe outside it is left out with its ratings, because giving a rating to the wrong dish is
 //! worse than losing it.
 
+pub mod courses;
+pub mod kind;
 pub mod serving;
 
 use std::path::{Path, PathBuf};
@@ -30,6 +32,8 @@ pub enum DataError {
     Model { source: ModelError },
     #[snafu(display("no recipe has a measured serving, so no other recipe can take one"))]
     NoneMeasured,
+    #[snafu(display("no recipe has a category of the portal, so no kind of dish can be learned"))]
+    NoneLabelled,
     #[snafu(display("{rows} rows of the {table} table break: {rule}"))]
     Invalid {
         table: &'static str,
@@ -61,6 +65,7 @@ impl Tables {
             .and_then(LazyFrame::collect)
             .context(TableSnafu { table: RECIPES })?;
         let recipes = serving::attach(settings, recipes)?;
+        let recipes = kind::attach(settings, recipes)?;
         check(
             RECIPES,
             &recipes,

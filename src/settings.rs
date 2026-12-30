@@ -9,6 +9,7 @@ use assistant::pipeline::PipelineConfig;
 use serde::Deserialize;
 use snafu::{ResultExt, Snafu};
 
+use crate::data::kind::KindConfig;
 use crate::data::serving::ServingConfig;
 use crate::eval::benchmark::BenchmarkConfig;
 use crate::eval::evaluation::EvaluationConfig;
@@ -48,6 +49,7 @@ pub struct Settings {
     pub knowledge: KnowledgeConfig,
     /// What each meal of the day is made of.
     pub meals: Meals,
+    pub kinds: KindConfig,
     /// Values a request page starts from.
     pub defaults: Defaults,
 }

@@ -73,6 +73,49 @@ tuned = "artifacts/taste-tuned.bpk"
 weights = "artifacts/taste.bpk"
 runs = "artifacts/runs"
 
+# What each dish is served as. `labels` holds the portal's own categories and `courses` recipes of
+# food.com with the kind their tags give them. A recipe of the portal without a category below takes
+# the kind whose recipes use the same words and ingredients (naive Bayes); one of the portal counts
+# as `weight` of food.com, and `smoothing` is what a word counts in a kind that never uses it.
+[kinds]
+labels = "tables/dish-categories.csv"
+courses = "tables/courses.parquet"
+source = "artifacts/raw/food-com.parquet"
+weight = 3.0
+smoothing = 0.1
+
+# Meat, seafood and salad are missing on purpose: the portal files marinades, dressings and sweet
+# gelatin salads there too.
+[kinds.categories]
+main-dish = "main"
+pasta-and-noodles = "main"
+soups-stews-and-chili = "soup"
+side-dish = "side"
+bread = "bread"
+breakfast-and-brunch = "breakfast"
+appetizers-and-snacks = "snack"
+desserts = "dessert"
+drinks = "drink"
+
+# The tags with which people on food.com say what a recipe is served as.
+[kinds.tags]
+main-dish = "main"
+soups-stews = "soup"
+salads = "salad"
+side-dishes = "side"
+breads = "bread"
+breakfast = "breakfast"
+appetizers = "snack"
+snacks = "snack"
+desserts = "dessert"
+beverages = "drink"
+condiments-etc = "sauce"
+
+[kinds.sure]
+salad-dressings = "sauce"
+marinades-and-rubs = "sauce"
+sandwiches = "main"
+
 # Grams of one serving. The crawl gives each recipe's nutrition per serving, the course
 # gives it per 100 g. A recipe is measured when its energy is positive and each macronutrient
 # agrees with the per-100-g value times the serving within `relative_tolerance` of that value

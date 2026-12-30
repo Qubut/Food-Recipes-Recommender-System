@@ -25,6 +25,8 @@ struct Cli {
 enum Command {
     /// Find out which crawled recipe is which course recipe, by comparing their texts.
     Match,
+    /// Label the recipes of food.com with what each is served as, from the tags people gave them.
+    Courses,
     /// Build the recipe and rating tables from the raw sources.
     Prepare,
     /// Train on the training period and stop when the validation period stops improving.
@@ -65,6 +67,11 @@ fn main() -> Result<(), Whatever> {
                 .finish(&mut matches)
                 .whatever_context("the matches cannot be written")?;
             println!("{} recipes found", matches.height());
+        }
+        Command::Courses => {
+            let courses = data::courses::write(&settings.kinds)
+                .whatever_context("the recipes of food.com cannot be labelled")?;
+            println!("{courses} recipes labelled");
         }
         Command::Prepare => {
             let mut tables = Tables::build(&settings).whatever_context("preparation failed")?;
