@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  The public address of the app. GitHub Pages serves only finished files, so this page shows the app, which
+  Cloudflare draws for each visitor, over the whole window. The part of the address after # is the open page.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Decides what to cook from what is in your fridge, before it spoils." />
+    <meta name="theme-color" content="#05070a" />
+    <link rel="icon" href="data:," />
+    <title>What to eat</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #05070a;
+        color: #f4f1ec;
+        color-scheme: dark;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        height: 100dvh;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript><a href="https://what-to-eat.qubut.workers.dev">Open the app</a></noscript>
+    <script>
+      const APP = "https://what-to-eat.qubut.workers.dev";
+      const asked = new URL(location.hash.slice(1) || "/", APP);
+      const frame = document.createElement("iframe");
+      frame.title = "What to eat";
+      // An address may name any site after the #, and only the app belongs in this window.
+      frame.src = asked.origin === APP ? asked : APP;
+
+      addEventListener("message", ({ origin, data }) => {
+        if (origin !== APP) return;
+        if (!data.kept) return location.replace(APP + data.path);
+        history.replaceState(null, "", `#${data.path}`);
+        document.title = data.title;
+      });
+      document.body.append(frame);
+    </script>
+  </body>
+</html>

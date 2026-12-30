@@ -2,6 +2,8 @@
 
 <p align="center">A food recommender for breakfast, lunch, dinner and snacks, starting from what is in your fridge.</p>
 
+<h3 align="center"><a href="https://qubut.github.io/Food-Recipes-Recommender-System/">Open the app</a></h3>
+
 <p align="center">
   <a href="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Rust 2024" src="https://img.shields.io/badge/Rust-2024-b7410e?logo=rust">
@@ -26,7 +28,7 @@
   <a href="#credits">Credits</a>
 </p>
 
-![The fridge page with a suggested dish](docs/fridge.png)
+<a href="https://qubut.github.io/Food-Recipes-Recommender-System/"><img alt="The fridge page with a suggested dish" src="docs/fridge.png"></a>
 
 ## Features
 

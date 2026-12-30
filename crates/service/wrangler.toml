@@ -11,8 +11,8 @@ command = "worker-build --profile worker"
 [[d1_databases]]
 binding = "DB"
 database_name = "food-counselling"
-# The local database ignores the id; publishing needs the one `wrangler d1 create` prints.
-database_id = "00000000-0000-0000-0000-000000000000"
+# The local database ignores the id; another account needs the one `wrangler d1 create` prints.
+database_id = "185e4d77-1153-4a0c-8b10-68d402e409d8"
 
 # Tries at a password per address and minute. A whole class can share one address, so the limit
 # leaves room for all of them to sign up at once.
