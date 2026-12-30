@@ -15,9 +15,16 @@ publish = false
 
 [workspace.dependencies]
 filtering.path = "crates/filtering"
+ordering.path = "crates/ordering"
+scoring.path = "crates/scoring"
+derive_more = { version = "2.1.1", default-features = false, features = ["std", "debug", "display"] }
 itertools = "0.16.0"
+nutype = { version = "0.8.1", features = ["derive_unchecked", "serde"] }
 polars = { version = "0.55.2", default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
+snafu = "0.9.2"
+sprs = { version = "=0.11.6", default-features = false, features = ["serde"] }
+utoipa = "6.0.0"
 vstd = { version = "=0.0.0-2026-11-22-0344", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]

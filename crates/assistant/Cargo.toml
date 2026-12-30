@@ -1,0 +1,23 @@
+[package]
+name = "assistant"
+description = "Answers a request from one loaded file of dishes and models. Needs no table or training library, so it also runs as WebAssembly."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+bytemuck = { version = "1.25.2", features = ["extern_crate_alloc"] }
+derive_more.workspace = true
+filtering = { workspace = true, features = ["derives"] }
+itertools.workspace = true
+memchr = "2.8.4"
+nutype.workspace = true
+ordering.workspace = true
+scoring.workspace = true
+serde.workspace = true
+snafu.workspace = true
+sprs.workspace = true
+utoipa.workspace = true
+
+[lints]
+workspace = true
