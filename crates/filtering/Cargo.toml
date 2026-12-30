@@ -1,0 +1,22 @@
+[package]
+name = "filtering"
+description = "The filtering stage of the recommender: the diets and allergies as an algebra of meets, and the rules a request adds, proved by Verus."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[package.metadata.verus]
+verify = true
+
+[features]
+# The names the knowledge tables, the profile and the API use for classes and choices. Off by default so that the
+# proofs build without them; the app turns it on.
+derives = ["dep:serde", "dep:strum"]
+
+[dependencies]
+serde = { workspace = true, optional = true }
+strum = { version = "0.28.0", features = ["derive"], optional = true }
+vstd.workspace = true
+
+[lints]
+workspace = true
