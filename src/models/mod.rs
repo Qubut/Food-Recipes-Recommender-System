@@ -4,6 +4,7 @@
 pub mod baselines;
 pub mod content;
 pub mod likes;
+pub mod matching;
 pub mod sparse;
 pub mod taste;
 
@@ -43,6 +44,8 @@ pub enum ModelError {
         path: PathBuf,
         source: burn::store::RecordError,
     },
+    #[snafu(display("cannot load the embedding model"))]
+    Embedder { source: minilm_burn::LoadError },
     #[snafu(display("cannot read the scores back"))]
     Readback { source: burn::tensor::DataError },
 }

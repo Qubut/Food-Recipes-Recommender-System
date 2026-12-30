@@ -47,6 +47,8 @@ ordering.workspace = true
 periods.workspace = true
 scoring.workspace = true
 itertools.workspace = true
+# The text embedding model of the Burn project, which is not on crates.io.
+minilm-burn = { git = "https://github.com/tracel-ai/models", rev = "e5d10bfbd182df9803c6637221d120f9d786364d" }
 ndarray = "0.17.2"
 polars = { workspace = true, default-features = true, features = [
     "abs",
