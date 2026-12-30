@@ -1,6 +1,7 @@
 ---
 import "../styles/app.css";
 import { Font } from "astro:assets";
+import icon from "../../home/icon.svg?url";
 import { photoHosts } from "../lib/show";
 
 /** What every page declares before its content: its name, its type and where its pictures may come from. */
@@ -16,7 +17,7 @@ Astro.csp?.insertDirective(`object-src ${hosts}`);
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="data:," />
+  <link rel="icon" type="image/svg+xml" href={icon} />
   <Font cssVariable="--font-fraunces" preload />
   <title>{Astro.props.title} · What to eat</title>
 </head>

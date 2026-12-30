@@ -2,7 +2,7 @@
 
 <p align="center">A food recommender for every meal, and for snacks, desserts and drinks, starting from what is in your fridge.</p>
 
-<h3 align="center"><a href="https://qubut.github.io/Food-Recipes-Recommender-System/">Open the app</a></h3>
+<h3 align="center"><a href="https://qubut.github.io/Food-Recipes-Recommender-System/"><img alt="" src="site/home/icon.svg" width="32" align="absmiddle"> Open the app</a></h3>
 
 <p align="center">
   <a href="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Qubut/Food-Recipes-Recommender-System/actions/workflows/ci.yml/badge.svg"></a>
