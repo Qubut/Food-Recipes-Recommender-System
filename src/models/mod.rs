@@ -5,6 +5,7 @@ pub mod baselines;
 pub mod content;
 pub mod likes;
 pub mod sparse;
+pub mod taste;
 
 use std::path::PathBuf;
 
@@ -15,6 +16,7 @@ use serde::Deserialize;
 use snafu::Snafu;
 
 use self::baselines::{ItemKnnConfig, PopularConfig};
+use self::taste::TasteConfig;
 
 /// Why a model cannot be built, trained, stored or asked.
 #[derive(Debug, Snafu)]
@@ -49,6 +51,7 @@ pub enum ModelError {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Methods {
+    pub taste: TasteConfig,
     pub content: ContentConfig,
     pub popular: PopularConfig,
     pub item_knn: ItemKnnConfig,
