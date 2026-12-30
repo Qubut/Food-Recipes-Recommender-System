@@ -316,7 +316,7 @@ pub fn includes(a: &[Generator], b: &[Generator]) -> (included: bool)
     )
 }
 
-/// The diets. `docs/diets.md` quotes the texts that halal and kosher follow.
+/// The diets. The project wiki quotes the texts that halal and kosher follow.
 #[derive(Clone, Copy)]
 #[cfg_attr(
     feature = "derives",
