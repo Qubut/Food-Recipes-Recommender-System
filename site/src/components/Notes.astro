@@ -1,0 +1,25 @@
+---
+import type { Answer } from "../client";
+import { link } from "../lib/show";
+
+/** What a person should know about a list of dishes before reading it. */
+interface Props {
+  relaxation?: Answer["relaxation"];
+  empty: boolean;
+}
+
+const { relaxation, empty } = Astro.props;
+const { critique } = Astro.locals.asked;
+const changed = critique && { quicker: "quicker", lighter: "lighter", less_fat: "leaner" }[critique.change];
+---
+
+{
+  changed && (
+    <p class="pane flex flex-wrap items-center justify-between gap-[1em] px-[1.3em] py-[.6em] text-label">
+      Only dishes {changed} than the one you picked.
+      <a class="btn" href={link(Astro.url, { like: undefined, change: undefined })}>Show all dishes</a>
+    </p>
+  )
+}
+{relaxation && <p class="pane px-[1.3em] py-[.8em] text-label"><b>Nothing matched as asked.</b> {relaxation.message}</p>}
+{empty && <p class="pane px-[1.3em] py-[.8em] text-sentence">No dish fits. Loosen a limit or add ingredients.</p>}

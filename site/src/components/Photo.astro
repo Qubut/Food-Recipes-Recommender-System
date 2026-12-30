@@ -1,0 +1,20 @@
+---
+import { cutout, dishPhoto, pictured } from "../lib/show";
+
+interface Props {
+  recipe: number;
+  name: string;
+  /** Shown in place of the photograph when the dish has none; without them, what its name mentions. */
+  ingredients?: string[];
+}
+
+const { recipe, name, ingredients = pictured(name) } = Astro.props;
+const pictures = [...new Set((ingredients.length > 0 ? ingredients : [name]).map(cutout))].slice(0, 6);
+---
+
+{/* An object shows what stands inside it when its picture does not load. */}
+<object type="image/webp" data={dishPhoto(recipe)} role="img" aria-label={name} tabindex="-1" class="size-full bg-[#0b0d10] object-cover">
+  <span class="flex size-full flex-wrap content-center items-center justify-center gap-[.4rem] bg-radial from-frost/20 to-transparent to-70% p-[1rem]">
+    {pictures.map((src) => <img src={src} alt="" class="size-[clamp(48px,5rem,30%)] object-contain drop-shadow-[0_.5rem_.6rem_#0008]" />)}
+  </span>
+</object>

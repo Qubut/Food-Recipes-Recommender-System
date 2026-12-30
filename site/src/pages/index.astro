@@ -1,0 +1,116 @@
+---
+import { actions } from "astro:actions";
+import { zMealTime } from "../client/zod.gen";
+import Chip from "../components/Chip.astro";
+import Dish from "../components/Dish.astro";
+import Fact from "../components/Fact.astro";
+import Notes from "../components/Notes.astro";
+import Photo from "../components/Photo.astro";
+import Layout from "../layouts/Layout.astro";
+import { cutout, keeps, link, number, warmth } from "../lib/show";
+import { question, serverSettings, today } from "../lib/visitor";
+
+const { api, asked } = Astro.locals;
+const { defaults } = await serverSettings(api);
+const { left, target, meal } = today(Astro.locals, defaults);
+const { data: answer } = await api.recommend({ body: question(Astro.locals, defaults) });
+
+const dishes = answer.dishes.length > 0 ? answer.dishes : (answer.relaxation?.dishes ?? []);
+const shown = dishes.find((dish) => dish.recipe === asked.dish) ?? dishes[0];
+const others = dishes.filter((dish) => dish !== shown);
+const frozen = (shown?.missing.slice(0, 3) ?? []).map((name) => ({ name }));
+
+const { pantry } = answer;
+const shelves = Array.from({ length: Math.max(3, Math.ceil(pantry.length / 3)) }, (_, row) => pantry.slice(3 * row, 3 * row + 3));
+const sources = {
+  learned: "Ranked by people who rate like you.",
+  ingredients: "No ratings yet, so these use ingredients you like.",
+} as Record<string, string>;
+---
+
+<Layout title="Fridge" temperature={shown ? 0.25 + 0.6 * warmth(shown) : 0.2} light={shown?.recipe}>
+  <Notes relaxation={answer.relaxation} empty={dishes.length === 0} />
+  <div class="grid items-start justify-center gap-gap sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:grid-cols-[minmax(24rem,33rem)_minmax(0,48rem)_minmax(15rem,19rem)]">
+    <section aria-label="Your fridge" class="rounded-[1.6rem] bg-linear-160 from-[#2a343b] to-[#12181c] p-[.7rem] shadow-[0_30px_80px_-30px_#000,inset_0_0_0_1px_rgb(255_255_255/.12)]">
+      <div class="overflow-hidden rounded-[1.15rem] bg-[radial-gradient(120%_70%_at_50%_0%,#e9f4fa,#b8d3e1_40%,#8fb1c4)] px-[1rem] pt-[1.1rem] pb-[.7rem] text-shelf">
+        <h2 class="mb-[.4rem] text-[#274251]">In your fridge</h2>
+        <form method="POST" action={actions.stock} class="mb-[.5rem] flex gap-[.4rem]">
+          <input id="stock" name="ingredient" required maxlength="60" autocomplete="off" aria-label="Add an ingredient" placeholder="Add something you have" class="input min-w-0 flex-1 rounded-full bg-white/70 placeholder:text-[#4d6877]" />
+          <button class="btn btn-warm">Add</button>
+        </form>
+        <form method="POST" action={actions.unstock}>
+          {
+            [...shelves.map((foods) => ({ foods, own: true })), { foods: frozen, own: false }].map(
+              ({ foods, own }) =>
+                (own || foods.length > 0) && (
+                  <ul class:list={["grid min-h-[9rem] grid-cols-3 items-start gap-[.35rem] border-b-[.32rem] border-white/70 px-[.1rem] pt-[.6rem] pb-[.15rem]", !own && "rounded-t-[.6rem] bg-linear-to-b from-[#d2ebfa]/55 to-transparent"]}>
+                    {foods.map((food) => [food.name, keeps(food)] as const).map(([name, time]) => (
+                      <li class="relative grid justify-items-center gap-[.2rem] pb-[.25rem] text-center">
+                        <img src={cutout(name)} alt="" class:list={["h-[7rem] max-w-full object-contain object-bottom drop-shadow-[0_.4rem_.4rem_rgb(11_26_34/.35)]", !own && "frozen opacity-75"]} />
+                        <b class="text-[1.1rem] leading-[1.1] font-[620] text-balance wrap-anywhere">{name}</b>
+                        {time && <span class="text-[.95rem] leading-[1.1] font-[620] text-[#8a2f12]">{time}</span>}
+                        <button
+                          name="ingredient"
+                          value={name}
+                          formaction={own ? undefined : actions.stock.toString()}
+                          aria-label={own ? `Remove ${name}` : `Add ${name} to the fridge`}
+                          class="absolute -top-[.3rem] right-0 grid size-[44px] place-items-center"
+                        >
+                          <span class:list={["grid size-[1.7rem] place-items-center rounded-full text-[1.1rem] leading-none font-bold text-white", own ? "bg-shelf/82" : "bg-[#1f4a60]"]} aria-hidden="true">{own ? "×" : "+"}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ),
+            )
+          }
+        </form>
+        {frozen.length > 0 && <p class="p-[.4rem] text-[1.05rem] text-[#12303f]">Frozen: still missing for {shown?.name}</p>}
+      </div>
+    </section>
+
+    <div class="grid gap-gap">
+      <nav aria-label="Meal" class="flex flex-wrap items-center gap-[.4rem]">
+        {
+          zMealTime.options.map((name) => (
+            <a href={link(Astro.url, { meal: name })} data-astro-prefetch aria-current={name === meal ? "true" : undefined} class="btn capitalize">
+              {name}
+            </a>
+          ))
+        }
+        <span class="ml-auto text-dim tabular-nums">{number(left.kcal)} of {number(target)} kcal left</span>
+      </nav>
+      {shown && <Dish dish={shown} />}
+      {sources[answer.source] && <p class="text-small text-dim">{sources[answer.source]}</p>}
+    </div>
+
+    {
+      others.length > 0 && (
+        <section class="grid gap-gap sm:col-span-full sm:grid-cols-2 lg:col-span-1 lg:grid-cols-1">
+          <h2 class="col-span-full">Other dishes</h2>
+          {others.map((dish) => (
+            <a
+              href={link(Astro.url, { dish: dish.recipe })}
+              data-astro-prefetch
+              style={`--t: ${warmth(dish).toFixed(2)}`}
+              class="grid content-start gap-[.6em] rounded-[1.2rem] bg-white/5 p-[.6em] pb-[.9em] shadow-[inset_0_0_0_1px_rgb(255_255_255/.1)] hover:bg-white/10"
+            >
+              <div class="pointer-events-none aspect-2/1 overflow-hidden rounded-[.9rem]">
+                <Photo recipe={dish.recipe} name={dish.name} ingredients={[...dish.uses, ...dish.missing]} />
+              </div>
+              <h3 class="display px-[.4em] text-[1.2em] leading-[1.1]">{dish.name}</h3>
+              <div class="flex gap-[1.2em] px-[.4em]">
+                <Fact value={dish.portion_kcal} unit="kcal">energy</Fact>
+                {dish.minutes != null && <Fact value={dish.minutes} unit="min">cooking</Fact>}
+              </div>
+              <div class="flex flex-wrap gap-[.4em] px-[.4em]">
+                {dish.uses.slice(0, 3).map((name) => <Chip name={name} own />)}
+                {dish.missing.slice(0, 2).map((name) => <Chip name={name} />)}
+              </div>
+            </a>
+          ))}
+        </section>
+      )
+    }
+  </div>
+</Layout>

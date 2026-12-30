@@ -1,0 +1,106 @@
+---
+import { actions } from "astro:actions";
+import type { Change, Dish } from "../client";
+import { link, spoilsSoon, warmth, words } from "../lib/show";
+import Chip from "./Chip.astro";
+import Fact from "./Fact.astro";
+import Photo from "./Photo.astro";
+import Stars from "./Stars.astro";
+
+/** One dish with everything a person can do with it. */
+interface Props {
+  dish: Dish;
+}
+
+const { dish } = Astro.props;
+const { recipe, name, uses, missing, minutes, steps, grams, stock, check_label = [] } = dish;
+const changes: [Change, string][] = [
+  ["quicker", "Quicker"],
+  ["lighter", "Lighter"],
+  ["less_fat", "Less fat"],
+];
+const web = /^https?:/.test(dish.url) ? dish.url : undefined;
+---
+
+<article class="grid content-start gap-gap" aria-labelledby={`dish-${recipe}`}>
+  <div class="aspect-16/10 overflow-hidden rounded-[1.4rem] max-sm:aspect-4/3"><Photo recipe={recipe} name={name} ingredients={[...uses, ...missing]} /></div>
+  <div class="pane grid gap-[.9em] p-[clamp(1em,1.4vw,1.4em)]" style={`--t: ${warmth(dish).toFixed(2)}`}>
+    <h1 id={`dish-${recipe}`} class="display text-title">{name}</h1>
+    <p class="max-w-[46ch] text-label text-pretty">{dish.reason}</p>
+    <div class="flex flex-wrap gap-x-[1.4em] gap-y-[.4em]">
+      <Fact value={dish.portion_kcal} unit="kcal">energy</Fact>
+      <Fact value={dish.protein} unit="g">protein</Fact>
+      <Fact value={dish.carbohydrates} unit="g">carbs</Fact>
+      <Fact value={dish.fat} unit="g">fat</Fact>
+      {minutes != null && <Fact value={minutes} unit="min">cooking</Fact>}
+      <Fact value={steps} unit={steps === 1 ? "step" : "steps"}>in the recipe</Fact>
+      <Fact value={grams} unit="g">{dish.serving === "measured" ? "serving" : "serving, estimated"}</Fact>
+    </div>
+    {
+      check_label.length > 0 && (
+        <p class="rounded-xl bg-frost/12 px-[.9em] py-[.5em] text-label">Check the label for {words(check_label)}.</p>
+      )
+    }
+    {
+      (
+        [
+          ["You have", uses, true],
+          ["To buy", missing, false],
+        ] as const
+      ).map(
+        ([title, names, own]) =>
+          names.length > 0 && (
+            <section class="grid gap-[.45em]">
+              <h2>{title}</h2>
+              <ul class="flex flex-wrap gap-[.5em]">
+                {names.map((ingredient) => (
+                  <li><Chip name={ingredient} own={own} /></li>
+                ))}
+              </ul>
+            </section>
+          ),
+      )
+    }
+    <div class="flex flex-wrap gap-[.6rem]">
+      <form method="POST" action={actions.eat} class="flex flex-wrap items-center gap-x-[1em] gap-y-[.3em]">
+        <input type="hidden" name="recipe" value={recipe} />
+        <input type="hidden" name="grams" value={grams} />
+        <button class="btn btn-warm">I ate this</button>
+        {
+          stock.length > 0 && (
+            <fieldset class="flex flex-wrap items-center gap-x-[1em]">
+              <legend class="float-left mr-[1em] text-dim">Now used up</legend>
+              {stock.map((food) => (
+                <label class="flex min-h-[44px] items-center gap-[.4em]">
+                  <input type="checkbox" name="used_up" value={food.name} checked={spoilsSoon(food)} class="size-[1.4rem] accent-ember" />
+                  {food.name}
+                </label>
+              ))}
+            </fieldset>
+          )
+        }
+      </form>
+      {web && <a class="btn" href={web} target="_blank" rel="noopener">Open the recipe</a>}
+      {
+        missing.length > 0 && (
+          <form method="POST" action={actions.shop}>
+            {missing.map((ingredient) => <input type="hidden" name="ingredient" value={ingredient} />)}
+            <button class="btn">Add {missing.length} to shopping list</button>
+          </form>
+        )
+      }
+    </div>
+    <nav class="flex flex-wrap items-center gap-[.5rem]" aria-label={`Dishes like ${name}, but`}>
+      <span class="text-dim">Like this, but</span>
+      {
+        changes.map(
+          ([change, label]) =>
+            (change !== "quicker" || minutes != null) && (
+              <a class="btn" href={link(Astro.url, { like: recipe, change, dish: undefined })}>{label}</a>
+            ),
+        )
+      }
+    </nav>
+    <div class="flex flex-wrap items-center gap-x-[.7em] text-dim"><span>Rate this dish</span><Stars recipe={recipe} name={name} /></div>
+  </div>
+</article>

@@ -1,0 +1,13 @@
+---
+import { number } from "../lib/show";
+
+interface Props {
+  value: number;
+  unit: string;
+}
+---
+
+<div class="grid tabular-nums lining-nums">
+  <b class="display text-[1.4em] leading-[1.1] whitespace-nowrap">{number(Astro.props.value)}&#8239;{Astro.props.unit}</b>
+  <span class="text-[.82em] text-dim"><slot /></span>
+</div>

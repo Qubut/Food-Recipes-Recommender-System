@@ -1,0 +1,29 @@
+---
+import { actions } from "astro:actions";
+
+interface Props {
+  recipe: number;
+  name: string;
+}
+
+const { recipe, name } = Astro.props;
+const given = Astro.locals.visitor.ratings.find((rating) => rating.recipe === recipe)?.stars ?? 0;
+---
+
+<form method="POST" action={actions.rate} class="inline-flex" aria-label={`Rate ${name}`}>
+  <input type="hidden" name="recipe" value={recipe} />
+  {
+    [1, 2, 3, 4, 5].map((stars) => (
+      <button
+        id={`rate-${recipe}-${stars}`}
+        name="stars"
+        value={stars}
+        aria-label={`${stars} of 5 stars`}
+        aria-pressed={stars === given}
+        class="group grid h-[44px] w-[2.1em] min-w-[34px] place-items-center"
+      >
+        <i class:list={["star size-[1.6em] group-hover:bg-ember", stars <= given ? "bg-linear-to-b from-[#ffd29a] to-[#f19650]" : "bg-white/22"]} />
+      </button>
+    ))
+  }
+</form>

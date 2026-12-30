@@ -1,0 +1,39 @@
+---
+import { actions } from "astro:actions";
+import Field from "./Field.astro";
+import Password from "./Password.astro";
+import { dishPhoto } from "../lib/show";
+
+/** Sign-up, or log-in when the address says so. */
+const known = Astro.url.searchParams.has("login");
+/** Two dishes with a good photograph, and where each lies. */
+const plates = [
+  [54583, "top-[4%] left-0 -rotate-4"],
+  [4306, "right-0 bottom-[4%] rotate-3"],
+] as const;
+---
+
+<div class="grid min-h-[calc(100vh-11em)] items-center gap-[clamp(14px,2vw,32px)] sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+  <div class="relative mx-auto aspect-4/3 w-full sm:aspect-square sm:max-h-[70vh]">
+    {
+      plates.map(([recipe, place]) => (
+        <img src={dishPhoto(recipe)} alt="" class:list={["absolute aspect-4/3 w-[64%] rounded-[26px] object-cover shadow-[0_26px_60px_-24px_#000]", place]} />
+      ))
+    }
+  </div>
+  <form method="POST" action={known ? actions.logIn : actions.signUp} class="pane grid content-start gap-[1.1em] p-[clamp(1.2em,2.4vw,2.2em)]">
+    <h1 class="display text-title">{known ? "Welcome back" : "Make it yours"}</h1>
+    <p class="text-sentence text-dim">
+      {known ? "Your fridge, ratings and meals are waiting." : "Rate dishes, log what you eat, and the suggestions learn your taste."}
+    </p>
+    <Field label="Username" name="username" required minlength="3" maxlength="32" pattern="[a-z0-9_.\-]+" autocapitalize="none" autocomplete="username">
+      {!known && <small class="text-small">3 to 32 lowercase letters, digits, dots, dashes or underscores</small>}
+    </Field>
+    <Password name="key" label="Password" fresh={!known} />
+    <div><button class="btn btn-warm">{known ? "Log in" : "Create account"}</button></div>
+    <p class="text-small text-dim">
+      {known ? "New here?" : "Already have one?"}{" "}
+      <a href={known ? "/account" : "/account?login"} class="text-frost underline">{known ? "Create an account" : "Log in"}</a>
+    </p>
+  </form>
+</div>

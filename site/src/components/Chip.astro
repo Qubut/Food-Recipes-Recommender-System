@@ -1,0 +1,23 @@
+---
+import { cutout } from "../lib/show";
+
+interface Props {
+  name: string;
+  /** An ingredient at home is warm and lit; one to buy is frozen. */
+  own?: boolean;
+}
+
+const { name, own = false } = Astro.props;
+---
+
+<span
+  class:list={[
+    "inline-flex min-h-[2.6em] items-center gap-[.5em] rounded-full pr-[.9em] pl-[.3em] text-[.95em] font-[540]",
+    own
+      ? "bg-ember/16 shadow-[inset_0_0_0_1px_--alpha(var(--color-ember)/60%),0_0_22px_-6px_#ff9a4d]"
+      : "bg-frost/9 text-[#cfe3ee] shadow-[inset_0_0_0_1px_--alpha(var(--color-frost)/35%)]",
+  ]}
+>
+  <img src={cutout(name)} alt="" loading="lazy" class:list={["size-[2.1em] rounded-full bg-white/12 object-contain p-[.15em]", !own && "frozen"]} />
+  {name}<slot />
+</span>

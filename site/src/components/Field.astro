@@ -1,0 +1,16 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+/** A labelled input. Whatever stands inside it, such as a hint, goes below the input. */
+interface Props extends HTMLAttributes<"input"> {
+  label: string;
+}
+
+const { label, class: place, ...input } = Astro.props;
+---
+
+<label class:list={["grid gap-[.3em] text-dim", place]}>
+  {label}
+  <input class="input text-text" {...input} />
+  <slot />
+</label>
