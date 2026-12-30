@@ -3,7 +3,21 @@
 # The one file the Worker carries: dishes, rules and models, ready to answer.
 packed = "artifacts/assistant.bin"
 
-# `prepare` writes these files, one for each table of data/recipes.sqlite.
+# What Hugging Face keeps. `upload` prints the new revisions, and the two belong together.
+[hub]
+database = "data/recipes.sqlite"
+
+[hub.dataset]
+id = "Qubut/food-recipes-and-ratings"
+revision = "c07fa8528e1c707a290c7d7ef601371db0c892b5"
+card = "hub/dataset.md"
+
+[hub.model]
+id = "Qubut/food-taste-model"
+revision = "d00dd6a1b7b18ed06d5673b26f962c81837e19d5"
+card = "hub/model.md"
+
+# `prepare` writes these files, one for each table of the database.
 [recipes]
 path = "artifacts/raw/recipes.csv"
 # First group is the recipe's slug within its address.

@@ -14,6 +14,7 @@ use crate::data::kind::KindConfig;
 use crate::data::serving::ServingConfig;
 use crate::eval::benchmark::BenchmarkConfig;
 use crate::eval::evaluation::EvaluationConfig;
+use crate::hub::HubConfig;
 use crate::models::Methods;
 use crate::models::matching::MatchingConfig;
 use crate::rules::KnowledgeConfig;
@@ -37,6 +38,7 @@ pub enum SettingsError {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
+    pub hub: HubConfig,
     pub recipes: RecipeSource,
     pub crawl: CrawlSource,
     pub matching: MatchingConfig,

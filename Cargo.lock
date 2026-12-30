@@ -3626,6 +3626,7 @@ dependencies = [
  "clap",
  "derive_more",
  "filtering",
+ "hf-hub",
  "ingredients",
  "itertools 0.16.0",
  "minilm-burn",

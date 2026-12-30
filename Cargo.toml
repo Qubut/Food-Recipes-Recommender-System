@@ -42,6 +42,7 @@ assistant.workspace = true
 burn = { workspace = true, features = ["autotune", "flex", "fusion", "optim", "rayon", "simd", "std", "train"] }
 clap = { version = "4.6.10", features = ["derive"] }
 filtering = { workspace = true, features = ["derives"] }
+hf-hub = { version = "1.0.0", features = ["blocking"] }
 ingredients.workspace = true
 ordering.workspace = true
 periods.workspace = true

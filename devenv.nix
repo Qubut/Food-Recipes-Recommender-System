@@ -57,7 +57,6 @@ in
   };
 
   packages = [
-    pkgs.git-lfs
     pkgs.miniserve
     pkgs.sqlite
     # This nixpkgs revision builds it without the zstd library it asks for.
@@ -67,6 +66,14 @@ in
   ];
 
   scripts = {
+    download = {
+      description = "fetch the dataset and the trained models from Hugging Face";
+      exec = ''cd "$DEVENV_ROOT" && cargo run --release --quiet -- download'';
+    };
+    upload = {
+      description = "publish the dataset and the trained models on Hugging Face; HF_TOKEN holds the access token";
+      exec = ''cd "$DEVENV_ROOT" && cargo run --release --quiet -- upload'';
+    };
     match-recipes = {
       description = "find the ratings of each recipe again, by comparing the texts of both sources";
       exec = "${unpack} cargo run --release --quiet -- match";

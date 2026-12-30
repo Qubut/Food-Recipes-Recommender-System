@@ -7,8 +7,8 @@ use clap::{Parser, Subcommand, ValueEnum};
 use food_counsellor::data::{self, Tables};
 use food_counsellor::eval::benchmark::compare;
 use food_counsellor::eval::evaluation::Split;
-use food_counsellor::pack;
 use food_counsellor::settings::Settings;
+use food_counsellor::{hub, pack};
 use polars::prelude::{CsvWriter, SerWriter};
 use snafu::{ResultExt, Whatever};
 
@@ -24,6 +24,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Fetch the dataset and the trained models, unless they are already here.
+    Download,
+    /// Publish the dataset and the trained models. Takes an access token of their owner.
+    Upload,
     /// Find out which crawled recipe is which course recipe, by comparing their texts.
     Match,
     /// Label the recipes of food.com with what each is served as, from the tags people gave them.
@@ -63,6 +67,8 @@ fn main() -> Result<(), Whatever> {
     };
     let taste = &settings.methods.taste;
     match cli.command {
+        Command::Download => hub::download(&settings).whatever_context("download failed")?,
+        Command::Upload => hub::upload(&settings).whatever_context("upload failed")?,
         Command::Match => {
             let mut matches = data::matches(&settings).whatever_context("matching failed")?;
             let path = &settings.matching.table;
@@ -120,7 +126,7 @@ fn main() -> Result<(), Whatever> {
             };
             let model = taste
                 .load(tables.recipes.height(), weights)
-                .whatever_context("run tune or train first")?;
+                .whatever_context("run download or train first")?;
             let scores = compare(
                 &tables.recipes,
                 past,
