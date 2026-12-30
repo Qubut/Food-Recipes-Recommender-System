@@ -1,0 +1,15 @@
+{
+  "halal": 29,
+  "kosher": 163,
+  "no_dairy": 227,
+  "no_egg": 4955,
+  "no_fish": 175,
+  "no_gluten": 312,
+  "no_peanut": 4023,
+  "no_sesame": 1958,
+  "no_shellfish": 403,
+  "no_soy": 106,
+  "no_tree_nut": 78,
+  "vegan": 91,
+  "vegetarian": 23
+}

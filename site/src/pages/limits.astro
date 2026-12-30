@@ -1,0 +1,130 @@
+---
+import { actions } from "astro:actions";
+import type { LimitView } from "../client";
+import Field from "../components/Field.astro";
+import Ban from "../icons/ban.svg";
+import Lock from "../icons/lock.svg";
+import Layout from "../layouts/Layout.astro";
+import { dishPhoto, number, words } from "../lib/show";
+import { question, serverSettings } from "../lib/visitor";
+import pictures from "../data/limit-pictures.json";
+
+const { api, visitor } = Astro.locals;
+const { defaults, limits } = await serverSettings(api);
+const { preferences } = visitor;
+const { data: trace } = await api.trace({ body: question(Astro.locals, defaults) });
+
+const chosen = limits.filter(({ name }) => preferences.limits.includes(name));
+const after = (stage: string) => trace.stages.find(({ name }) => name === stage)?.dishes ?? 0;
+const pictureOf: Record<string, number> = pictures;
+
+/** What a tile says: what brings the limit in, what it removes, or what it would add to the chosen ones. */
+function effect({ name, forbidden, forbidden_together }: LimitView, within: string[]): string {
+  if (within.length > 0) return `included in ${words(within)}`;
+  const removal = trace.removed.find(({ rule }) => rule === name);
+  if (removal) return `removes ${number(removal.removed_any)} dishes`;
+  const covered = new Set(chosen.flatMap((limit) => limit.forbidden));
+  const pairs = new Set(chosen.flatMap((limit) => limit.forbidden_together.map(String)));
+  const adds = [
+    ...forbidden.filter((food) => !covered.has(food)).map(words),
+    ...forbidden_together
+      .filter((pair) => !pairs.has(String(pair)) && !pair.some((food) => covered.has(food)))
+      .map((pair) => `${pair.map(words).join(" with ")} together`),
+  ];
+  const more = adds.length > 2 ? `, +${adds.length - 2}` : "";
+  return adds.length > 0 ? `adds ${adds.slice(0, 2).join(", ")}${more}` : `also dishes that may hold ${words(forbidden)}`;
+}
+
+const wishes = { taste: "Taste", nutrition: "Nutrition", effort: "Short cooking time", pantry: "Using what I have", novelty: "Something new" };
+const weights = preferences.weights ?? defaults.weights;
+/** Limits whose dishes stay, because only the label can settle them. */
+const byLabel = chosen.filter((limit) => limit.by_source.length + limit.unchecked.length > 0);
+---
+
+<Layout title="Limits" temperature={0.12}>
+  <form method="POST" action={actions.limit} data-submit="change" class="grid gap-gap">
+    <section class="pane flex flex-wrap items-center justify-between gap-[1.5em] px-[1.5em] py-[1em]">
+      <h1 class="flex items-baseline gap-[.6em]">
+        <b class="display text-numeral tabular-nums lining-nums">{number(after("filtering"))}</b>
+        <span class="max-w-[9em] text-label font-[520] text-dim">dishes left of {number(after("retrieval"))}</span>
+      </h1>
+      <p class="flex flex-wrap gap-[.5em]">
+        {
+          chosen.map(({ name }) => (
+            <label for={`limit-${name}`} class="btn">
+              {words(name)}
+              <span aria-hidden="true">×</span>
+            </label>
+          ))
+        }
+      </p>
+    </section>
+
+    <fieldset class="grid grid-cols-2 gap-[clamp(10px,1.2vw,18px)] sm:grid-cols-3 lg:grid-cols-5">
+      <legend class="sr-only">Diets and allergies</legend>
+      {
+        limits.map((limit) => {
+          const { name, contained_in, unchecked } = limit;
+          const on = chosen.includes(limit);
+          const within = contained_in.filter((other) => preferences.limits.includes(other));
+          const Mark = within.length > 0 ? Lock : Ban;
+          return (
+            <label class="group relative isolate aspect-square overflow-hidden rounded-pane bg-[#0b0d10] sm:aspect-3/2 has-checked:shadow-[inset_0_0_0_3px_--alpha(var(--color-frost)/85%)] has-disabled:cursor-not-allowed has-disabled:shadow-[inset_0_0_0_2px_--alpha(var(--color-frost)/45%)] has-focus-visible:outline-3 has-focus-visible:outline-frost">
+              <input id={`limit-${name}`} type="checkbox" name="limits" value={name} checked={on || within.length > 0} disabled={within.length > 0} class="peer sr-only" />
+              {on && within.length > 0 && <input type="hidden" name="limits" value={name} />}
+              {pictureOf[name] !== undefined && (
+                <img src={dishPhoto(pictureOf[name])} alt="" loading="lazy" class="absolute inset-0 -z-2 size-full object-cover transition duration-300 group-hover:scale-103 peer-checked:brightness-70 peer-checked:saturate-75" />
+              )}
+              <span class="absolute inset-0 -z-1 bg-linear-to-b from-transparent from-28% via-[rgb(4_6_9/.9)] via-62% to-[rgb(4_6_9/.96)]" />
+              {unchecked.length > 0 && <span class="absolute top-[.7em] left-[.8em] rounded-full bg-room/82 px-[.7em] py-[.2em] text-[.8em] font-[620] text-frost">simplified</span>}
+              <span class="absolute top-[.6em] right-[.6em] hidden size-[2.1em] place-items-center rounded-full bg-room/88 text-frost peer-checked:grid" aria-hidden="true">
+                <Mark class="size-[1.15em]" />
+              </span>
+              <span class="absolute inset-x-[.9em] bottom-[.75em] grid gap-[.12em]">
+                <b class="display text-[1.22em] leading-[1.1] tracking-normal">{words(name)}</b>
+                <span class="leading-[1.2] text-[#d5dde1]">{effect(limit, within)}</span>
+              </span>
+            </label>
+          );
+        })
+      }
+    </fieldset>
+
+    {
+      byLabel.length > 0 && (
+        <ul class="pane grid gap-[.4em] px-[1.5em] py-[1em] text-label">
+          {byLabel.map(({ name, by_source, unchecked }) => (
+            <li>
+              <b class="capitalize">{words(name)}</b>:{" "}
+              {by_source.length > 0 && `dishes with ${words(by_source)} stay, marked to check the label.`} {unchecked.join(" ")}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <p class="text-small text-dim">Ingredients are looked up in a food ontology and two food databases. This is no medical guarantee.</p>
+
+    <section class="pane grid gap-x-[3em] gap-y-[1em] p-[clamp(1em,1.8vw,1.6em)] sm:grid-cols-2" style="--t: .5">
+      <fieldset class="grid gap-[.5em]">
+        <legend class="mb-[.6em]"><h2>What matters to you</h2></legend>
+        {
+          Object.entries(wishes).map(([name, label]) => (
+            <label class="grid min-h-[44px] grid-cols-[11em_1fr] items-center gap-[1em]">
+              {label}
+              <input id={`wish-${name}`} type="range" name={`weights.${name}`} min="0" max="1" step="0.05" value={weights[name as keyof typeof weights]} class="accent-ember" />
+            </label>
+          ))
+        }
+      </fieldset>
+      <div class="grid content-start gap-[1em]">
+        <h2>Time and portion</h2>
+        <Field label="Longest cooking time in minutes" id="minutes" type="number" name="max_minutes" min="1" max="600" value={preferences.max_minutes} placeholder="no limit" />
+        <Field label="Portion in grams" id="portion" type="number" name="portion" min="1" max="5000" value={preferences.portion} placeholder="as the recipe serves it" />
+        <div class="flex flex-wrap gap-[.6em]">
+          <button class="btn btn-warm">Save</button>
+          <button class="btn" formaction={actions.resetWishes.toString()} formnovalidate>Start over</button>
+        </div>
+      </div>
+    </section>
+  </form>
+</Layout>
