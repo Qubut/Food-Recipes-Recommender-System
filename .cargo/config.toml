@@ -1,0 +1,3 @@
+# The models score eight dishes per step, which WebAssembly only does with its vector instructions.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

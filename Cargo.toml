@@ -101,3 +101,9 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
+
+# The Worker's file is downloaded to every machine that runs it.
+[profile.worker]
+inherits = "release"
+lto = true
+codegen-units = 1

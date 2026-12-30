@@ -1,0 +1,1662 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Food counselling assistant",
+    "description": "The JSON API and the accounts, as a Cloudflare Worker that carries the packed assistant.",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/account": {
+      "delete": {
+        "summary": "Deletes the account with everything it stored, every session included.",
+        "operationId": "delete_account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Deletion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/defaults": {
+      "get": {
+        "summary": "What a page starts from until the person sets values of their own.",
+        "operationId": "defaults",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Defaults"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/limits": {
+      "get": {
+        "summary": "The diets and allergies a person can choose, with what each forbids.",
+        "operationId": "limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LimitView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "summary": "Starts a session. The refusal does not say whether the name or the password was wrong.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "summary": "Ends the caller's session. A caller without one gets the same answer.",
+        "operationId": "logout",
+        "responses": {
+          "204": {},
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meals": {
+      "post": {
+        "summary": "Logs one meal for its day. The nutrients come from the catalogue, never from the caller.",
+        "operationId": "log_meal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meal"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/meals/{id}": {
+      "delete": {
+        "summary": "Removes a meal that was logged by mistake. Another person's meal answers 404, like one that\ndoes not exist.",
+        "operationId": "unlog_meal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/password": {
+      "put": {
+        "summary": "Replaces the password. Other sessions of the account end, and this one gets a new cookie.",
+        "operationId": "change_password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plan": {
+      "post": {
+        "summary": "Dishes for the coming days that share what they need, and the shopping list for them.",
+        "operationId": "plan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/preferences": {
+      "put": {
+        "summary": "Replaces every saved preference, pantry and limits included.",
+        "operationId": "set_preferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "summary": "Everything the account stored: preferences, ratings and meals. Without a session the answer is\n401, as on every route that reads or writes for an account.",
+        "operationId": "profile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ratings/{recipe}": {
+      "put": {
+        "summary": "Sets the rating of the dish; a second rating replaces the first.",
+        "operationId": "rate",
+        "parameters": [
+          {
+            "name": "recipe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Takes the rating back, so the dish no longer says anything about the person's taste. One that\nwas never rated answers 404.",
+        "operationId": "unrate",
+        "parameters": [
+          {
+            "name": "recipe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes": {
+      "get": {
+        "summary": "Finds dishes by the words of their names, so a meal that was never suggested can be logged too.",
+        "operationId": "recipes",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Found"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recommend": {
+      "post": {
+        "summary": "Answers a request. A signed-in person's answer is also logged, one `shown` row per dish\nwith its rank.",
+        "operationId": "recommend",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signup": {
+      "post": {
+        "summary": "Creates an account and logs it in. A taken name answers 409: usernames are public handles,\nso revealing that a name is taken is accepted.",
+        "operationId": "signup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trace": {
+      "post": {
+        "summary": "How the same request is decided: the dishes each stage leaves and what each rule removes.",
+        "operationId": "trace",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trace"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Answer": {
+        "type": "object",
+        "description": "Answer to a request. `relaxation` is present only when `dishes` is empty.",
+        "required": [
+          "source",
+          "pantry",
+          "dishes"
+        ],
+        "properties": {
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dish"
+            }
+          },
+          "pantry": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stock"
+            },
+            "description": "The whole pantry, the foods that spoil first in front."
+          },
+          "relaxation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Relaxation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/TasteSource"
+          }
+        }
+      },
+      "Change": {
+        "type": "string",
+        "description": "In which respect the next dishes should beat the criticised one.",
+        "enum": [
+          "quicker",
+          "lighter",
+          "less_fat"
+        ]
+      },
+      "Critique": {
+        "type": "object",
+        "description": "\"Like this, but ...\": asks for dishes near `recipe` that are strictly better in `change`.",
+        "required": [
+          "recipe",
+          "change"
+        ],
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/Change"
+          },
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "Defaults": {
+        "type": "object",
+        "description": "Values a page starts from until the person changes them.",
+        "required": [
+          "portion",
+          "kcal_per_day",
+          "protein_per_day",
+          "carbohydrates_per_day",
+          "fat_per_day",
+          "weights",
+          "meal_hours"
+        ],
+        "properties": {
+          "carbohydrates_per_day": {
+            "$ref": "#/components/schemas/Grams"
+          },
+          "fat_per_day": {
+            "$ref": "#/components/schemas/Grams"
+          },
+          "kcal_per_day": {
+            "$ref": "#/components/schemas/Kcal"
+          },
+          "meal_hours": {
+            "$ref": "#/components/schemas/MealHours",
+            "description": "Clock hours of the meals, so a page can say which meal it is now."
+          },
+          "portion": {
+            "$ref": "#/components/schemas/Grams",
+            "description": "Portion of a logged meal."
+          },
+          "protein_per_day": {
+            "$ref": "#/components/schemas/Grams"
+          },
+          "weights": {
+            "$ref": "#/components/schemas/Weights"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Deletion": {
+        "type": "object",
+        "description": "Account deletion asks for the password again.",
+        "required": [
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/Key"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Dish": {
+        "type": "object",
+        "description": "A suggested dish. Amounts are for `grams`; an unknown duration stays unknown.",
+        "required": [
+          "recipe",
+          "name",
+          "url",
+          "grams",
+          "serving",
+          "portion_kcal",
+          "protein",
+          "carbohydrates",
+          "fat",
+          "steps",
+          "uses",
+          "missing",
+          "stock",
+          "reason"
+        ],
+        "properties": {
+          "carbohydrates": {
+            "type": "number",
+            "format": "float"
+          },
+          "check_label": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Food classes the ingredient list cannot settle for the person's diets: the dish is\nshown, and the person checks the label for these."
+          },
+          "fat": {
+            "type": "number",
+            "format": "float"
+          },
+          "grams": {
+            "type": "number",
+            "format": "float"
+          },
+          "minutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ingredients still to buy."
+          },
+          "name": {
+            "type": "string"
+          },
+          "portion_kcal": {
+            "type": "number",
+            "format": "float"
+          },
+          "protein": {
+            "type": "number",
+            "format": "float"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why this dish, in one sentence, from the stage that decided it."
+          },
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "serving": {
+            "$ref": "#/components/schemas/Serving"
+          },
+          "steps": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stock"
+            },
+            "description": "The foods of the pantry it uses, the ones that spoil first in front."
+          },
+          "url": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ingredients the person already has."
+          }
+        }
+      },
+      "Eaten": {
+        "type": "object",
+        "description": "A dish the person knows, and how many days ago they last ate or rated it.",
+        "required": [
+          "recipe",
+          "days"
+        ],
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "Found": {
+        "type": "object",
+        "description": "A recipe found by name, for logging a meal. Nutrition is per 100 g; `grams` is the\ndish's own serving, which a logged meal can replace with its explicit portion.",
+        "required": [
+          "recipe",
+          "name",
+          "kcal",
+          "protein",
+          "carbohydrates",
+          "fat",
+          "grams"
+        ],
+        "properties": {
+          "carbohydrates": {
+            "type": "number",
+            "format": "float"
+          },
+          "fat": {
+            "type": "number",
+            "format": "float"
+          },
+          "grams": {
+            "type": "number",
+            "format": "float"
+          },
+          "kcal": {
+            "type": "number",
+            "format": "float"
+          },
+          "minutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "float"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protein": {
+            "type": "number",
+            "format": "float"
+          },
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "Grams": {
+        "type": "number",
+        "format": "float",
+        "description": "Size of one eaten portion."
+      },
+      "HourRange": {
+        "type": "object",
+        "description": "A half-open range of clock hours: `from` is included, `to` is not.",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "to": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "Kcal": {
+        "type": "number",
+        "format": "float",
+        "description": "Energy left for the day. Zero is valid: the day's budget may be used up."
+      },
+      "Key": {
+        "type": "string",
+        "description": "What the browser derives from a password: 32 bytes as lowercase hexadecimal digits.",
+        "maxLength": 64,
+        "minLength": 64,
+        "pattern": "^[0-9a-f]+$"
+      },
+      "Left": {
+        "type": "object",
+        "description": "What is left of the day's energy and macronutrients. Each macronutrient is optional.",
+        "required": [
+          "kcal"
+        ],
+        "properties": {
+          "carbohydrates": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Grams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fat": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Grams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kcal": {
+            "$ref": "#/components/schemas/Kcal"
+          },
+          "protein": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Grams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LimitView": {
+        "type": "object",
+        "description": "A diet or allergy a person can choose, with the choices it relates to.\n\n`contains` lists the choices that this one already applies: it never gives a dish a better\nverdict than they do. `unchecked` lists what an ingredient list cannot show.",
+        "required": [
+          "name",
+          "forbidden",
+          "forbidden_together",
+          "by_source",
+          "contains",
+          "contained_in",
+          "unchecked"
+        ],
+        "properties": {
+          "by_source": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Classes forbidden only by their source: a dish with one is kept and marked \"check the\nlabel\"."
+          },
+          "contained_in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Limits that already apply this limit."
+          },
+          "contains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Limits that this limit already applies."
+          },
+          "forbidden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Food classes this limit forbids."
+          },
+          "forbidden_together": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Sets of classes that this limit forbids only when a dish has all of them."
+          },
+          "name": {
+            "type": "string"
+          },
+          "unchecked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Rules that an ingredient list cannot show, in plain words."
+          }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "description": "Login form. The name is not checked, so one that cannot exist is refused like an unknown one.",
+        "required": [
+          "username",
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/Key"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Me": {
+        "type": "object",
+        "description": "The account the session belongs to.",
+        "required": [
+          "username"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "Meal": {
+        "type": "object",
+        "description": "A logged meal: the catalogue dish scaled to the grams eaten, as the server stored it.",
+        "required": [
+          "id",
+          "day",
+          "name",
+          "recipe",
+          "grams",
+          "kcal",
+          "protein",
+          "carbohydrates",
+          "fat",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "carbohydrates": {
+            "type": "number",
+            "format": "float"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "fat": {
+            "type": "number",
+            "format": "float"
+          },
+          "grams": {
+            "type": "number",
+            "format": "float"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kcal": {
+            "type": "number",
+            "format": "float"
+          },
+          "name": {
+            "type": "string"
+          },
+          "protein": {
+            "type": "number",
+            "format": "float"
+          },
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "MealHours": {
+        "type": "object",
+        "description": "The clock hours of breakfast, lunch and dinner. Any other hour is a snack.",
+        "required": [
+          "breakfast",
+          "lunch",
+          "dinner"
+        ],
+        "properties": {
+          "breakfast": {
+            "$ref": "#/components/schemas/HourRange"
+          },
+          "dinner": {
+            "$ref": "#/components/schemas/HourRange"
+          },
+          "lunch": {
+            "$ref": "#/components/schemas/HourRange"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MealInput": {
+        "type": "object",
+        "description": "A meal to log: the day, the catalogue recipe and the grams eaten. The nutrients are not\nsent; the server reads them from the catalogue.",
+        "required": [
+          "day",
+          "recipe",
+          "grams"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "grams": {
+            "$ref": "#/components/schemas/Grams"
+          },
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "MealTime": {
+        "type": "string",
+        "description": "Which meal of the day the energy and macronutrients are for.\n\nThe nutrition measure aims at this meal's share of the day's allowance, capped by what is\nleft of the day. The meal also decides which kinds of dishes are offered.",
+        "enum": [
+          "breakfast",
+          "lunch",
+          "dinner",
+          "snack"
+        ]
+      },
+      "Minutes": {
+        "type": "number",
+        "format": "float",
+        "description": "Cooking time limit."
+      },
+      "PasswordChange": {
+        "type": "object",
+        "description": "Password change: the key of the current password and that of its replacement.",
+        "required": [
+          "old",
+          "new"
+        ],
+        "properties": {
+          "new": {
+            "$ref": "#/components/schemas/Key"
+          },
+          "old": {
+            "$ref": "#/components/schemas/Key"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Plan": {
+        "type": "object",
+        "description": "Dishes for the coming days that share ingredients, and what is left to buy.",
+        "required": [
+          "dishes",
+          "shopping"
+        ],
+        "properties": {
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dish"
+            }
+          },
+          "shopping": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Purchase"
+            }
+          }
+        }
+      },
+      "Preferences": {
+        "type": "object",
+        "description": "What a person sets for their searches. `None` means the server default applies.",
+        "required": [
+          "pantry",
+          "limits"
+        ],
+        "properties": {
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hard limits the person chose.",
+            "uniqueItems": true
+          },
+          "max_minutes": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Minutes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pantry": {
+            "type": "object",
+            "description": "What is at home, with the day it was bought. The days decide what is used up first.",
+            "additionalProperties": {
+              "type": "string",
+              "format": "date"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "portion": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Grams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_kcal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Kcal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weights": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Weights"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "description": "Why a request was refused, in a sentence that can be shown as it is.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "description": "Everything one account stored, as the profile page shows it.",
+        "required": [
+          "username",
+          "preferences",
+          "ratings",
+          "meals"
+        ],
+        "properties": {
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Meal"
+            }
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/Preferences"
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatedDish"
+            }
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "Purchase": {
+        "type": "object",
+        "description": "One line of the shopping list with the dishes that need it.",
+        "required": [
+          "ingredient",
+          "dishes"
+        ],
+        "properties": {
+          "dishes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ingredient": {
+            "type": "string"
+          }
+        }
+      },
+      "RatedDish": {
+        "type": "object",
+        "description": "A dish the person rated. Only the latest rating of each dish is kept.",
+        "required": [
+          "recipe",
+          "name",
+          "stars",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stars": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "RatingInput": {
+        "type": "object",
+        "description": "A rating of one dish on the five-star scale. The dish is named by the path.",
+        "required": [
+          "stars"
+        ],
+        "properties": {
+          "stars": {
+            "$ref": "#/components/schemas/Stars"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Relaxation": {
+        "type": "object",
+        "description": "The dishes closest to a request that nothing matched, and what was relaxed to reach them.",
+        "required": [
+          "kind",
+          "message",
+          "dishes"
+        ],
+        "properties": {
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dish"
+            }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RelaxationKind"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "RelaxationKind": {
+        "type": "string",
+        "description": "How a request that matched nothing was relaxed. A diet or an allergy never is.",
+        "enum": [
+          "swap",
+          "thresholds"
+        ]
+      },
+      "Removal": {
+        "type": "object",
+        "description": "Dishes one rule of the filtering stage removes: those it removes at all, and those nothing\nelse removes. The rule is a requested diet or allergy, or `energy`, `time`, `refused`,\n`meal` or `critique`.",
+        "required": [
+          "rule",
+          "removed_any",
+          "removed_only"
+        ],
+        "properties": {
+          "removed_any": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "removed_only": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "rule": {
+            "type": "string"
+          }
+        }
+      },
+      "Request": {
+        "type": "object",
+        "description": "One question to the assistant. Limits are absolute; thresholds may be relaxed.\n\nAn absent `portion` means each dish's own serving; a present one applies to every dish.\nAn absent `meal` aims the nutrition measure at what is left of the day and offers every kind\nof dish.",
+        "required": [
+          "weights"
+        ],
+        "properties": {
+          "critique": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Critique"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day_kcal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Kcal",
+                "description": "The person's daily energy, which the meal share is taken from. Absent means the\nserver's default daily energy."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eaten": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Eaten"
+            },
+            "description": "Dishes the person knows. One eaten lately gives way to others and comes back with time;\nonly a dislike keeps a dish off the list."
+          },
+          "left": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Left"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Diets and allergies, by the names `GET /api/limits` lists.",
+            "uniqueItems": true
+          },
+          "max_minutes": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Minutes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MealTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pantry": {
+            "type": "object",
+            "description": "What is at home, with how many days it has been there. The days decide what a dish should\nuse up first.",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "portion": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Grams"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Verdict"
+            },
+            "description": "Dishes the person rated, latest first. The taste model reads only the first\n`history` liked ones, so the order decides which ratings count."
+          },
+          "weights": {
+            "$ref": "#/components/schemas/Weights"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Serving": {
+        "type": "string",
+        "description": "Where the grams of a dish come from.",
+        "enum": [
+          "measured",
+          "similar",
+          "chosen"
+        ]
+      },
+      "SignUp": {
+        "type": "object",
+        "description": "Sign-up form.",
+        "required": [
+          "username",
+          "key"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/Key"
+          },
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Stage": {
+        "type": "object",
+        "description": "How many dishes one step left.",
+        "required": [
+          "name",
+          "dishes"
+        ],
+        "properties": {
+          "dishes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "$ref": "#/components/schemas/StageName"
+          }
+        }
+      },
+      "StageName": {
+        "type": "string",
+        "description": "A step of the ranking, in the order the steps run.",
+        "enum": [
+          "retrieval",
+          "filtering",
+          "scoring",
+          "ordering"
+        ]
+      },
+      "Stars": {
+        "type": "integer",
+        "format": "int32",
+        "description": "Rating on the portal's five-star scale.",
+        "minimum": 0
+      },
+      "Stock": {
+        "type": "object",
+        "description": "A food of the pantry, by the name the person gave it.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "days_left": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Days until it spoils; zero is its last day, and below zero it is past its time. Absent when\nnobody knows how long it keeps."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "TasteSource": {
+        "type": "string",
+        "description": "Which model ordered the dishes.",
+        "enum": [
+          "learned",
+          "ingredients",
+          "none"
+        ]
+      },
+      "Trace": {
+        "type": "object",
+        "description": "How a request was decided: what each step left, and what each rule of the filtering stage\nremoves.",
+        "required": [
+          "source",
+          "stages",
+          "removed"
+        ],
+        "properties": {
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Removal"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/TasteSource"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            }
+          }
+        }
+      },
+      "Username": {
+        "type": "string",
+        "description": "Login name: three to 32 lowercase ASCII letters, digits, dots, dashes or underscores.",
+        "maxLength": 32,
+        "minLength": 3,
+        "pattern": "^[a-z0-9_.-]+$"
+      },
+      "Verdict": {
+        "type": "object",
+        "description": "One dish the person has rated. `recipe` is a row number of the recipe table.",
+        "required": [
+          "recipe",
+          "stars"
+        ],
+        "properties": {
+          "recipe": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "stars": {
+            "$ref": "#/components/schemas/Stars"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Weight": {
+        "type": "number",
+        "format": "float",
+        "description": "How much one wish counts. Only ratios between weights affect a ranking."
+      },
+      "Weights": {
+        "type": "object",
+        "description": "The wishes a person may trade against each other.",
+        "required": [
+          "taste",
+          "nutrition",
+          "effort",
+          "pantry",
+          "novelty"
+        ],
+        "properties": {
+          "effort": {
+            "$ref": "#/components/schemas/Weight"
+          },
+          "novelty": {
+            "$ref": "#/components/schemas/Weight",
+            "description": "How unlike each dish should be to those the person knows, and to the others on the list."
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/Weight"
+          },
+          "pantry": {
+            "$ref": "#/components/schemas/Weight"
+          },
+          "taste": {
+            "$ref": "#/components/schemas/Weight"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}
