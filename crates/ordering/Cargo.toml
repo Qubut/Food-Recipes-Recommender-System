@@ -1,0 +1,15 @@
+[package]
+name = "ordering"
+description = "The ordering stage of the recommender: the list picked from the scored pool for variety, proved by Verus."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[package.metadata.verus]
+verify = true
+
+[dependencies]
+vstd.workspace = true
+
+[lints]
+workspace = true
