@@ -1,10 +1,19 @@
 # Verus, the Rust verifier, with its formatter and a check of how much the proofs notice. Verus is
-# the official x86_64 Linux release, pinned by its SHA-256; other systems evaluate without it.
+# the official release for each system, pinned by its SHA-256.
 { pkgs, inputs, lib, ... }:
 
 let
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux system;
+
   # The release that comes with the vstd the workspace pins; the two are raised together.
   verusVersion = "0.2026.11.22.1ce6a59";
+  verusReleases = {
+    x86_64-linux = { name = "x86-linux"; sha256 = "c955d5958877f4f907cce80aa996d4239a481984829d82e325938c7bf242b0db"; };
+    aarch64-linux = { name = "arm64-linux"; sha256 = "69e059e0256cdfd48ce5f65b72b68dc54ac5c40e2878e07195dd87fb2b582c0e"; };
+    x86_64-darwin = { name = "x86-macos"; sha256 = "9833442c8d402f329a1ea2cff0117e77e04009031260d6c88b8c771df1b69982"; };
+    aarch64-darwin = { name = "arm64-macos"; sha256 = "8efd216b6d104bfa4fe946373fe7d260ad0db613c2c71d074744f1c91eda1e4d"; };
+  };
+  verusRelease = verusReleases.${system};
 
   # Verus links against the rustc it was released with, so the wrappers put this toolchain first on
   # their own PATH. The shell's `rustc` stays the one devenv provides.
@@ -14,13 +23,15 @@ let
     pname = "verus";
     version = verusVersion;
     src = pkgs.fetchurl {
-      url = "https://github.com/verus-lang/verus/releases/download/release%2F${verusVersion}/verus-${verusVersion}-x86-linux.zip";
-      sha256 = "c955d5958877f4f907cce80aa996d4239a481984829d82e325938c7bf242b0db";
+      url = "https://github.com/verus-lang/verus/releases/download/release%2F${verusVersion}/verus-${verusVersion}-${verusRelease.name}.zip";
+      inherit (verusRelease) sha256;
     };
-    nativeBuildInputs = [ pkgs.unzip pkgs.autoPatchelfHook pkgs.makeWrapper ];
-    buildInputs = [ pkgs.stdenv.cc.cc.lib pkgs.zlib ];
+    nativeBuildInputs = [ pkgs.unzip pkgs.makeWrapper ] ++ lib.optionals isLinux [ pkgs.autoPatchelfHook ];
+    buildInputs = lib.optionals isLinux [ pkgs.stdenv.cc.cc.lib pkgs.zlib ];
     # rust_verify and cargo-verus load librustc_driver from the toolchain at run time.
     autoPatchelfIgnoreMissingDeps = true;
+    # macOS refuses to start a program that changed after it was signed.
+    dontStrip = isDarwin;
     installPhase = ''
       runHook preInstall
       mkdir -p $out/lib/verus $out/bin
@@ -33,7 +44,7 @@ let
           --set VERUS_USE_RUSTUP 0 \
           --set VERUS_Z3_PATH $out/lib/verus/z3 \
           --prefix PATH : ${verusRust}/bin \
-          --prefix LD_LIBRARY_PATH : ${verusRust}/lib
+          --prefix ${if isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"} : ${verusRust}/lib
       done
       runHook postInstall
     '';
@@ -41,7 +52,7 @@ let
       description = "Verus ${verusVersion}: a verifier for Rust, with Z3 and vstd bundled";
       homepage = "https://github.com/verus-lang/verus";
       license = lib.licenses.mit;
-      platforms = [ "x86_64-linux" ];
+      platforms = lib.attrNames verusReleases;
     };
   };
 
@@ -76,9 +87,10 @@ let
 in
 {
   packages = [
+    verus
     verusfmt
     pkgs.cargo-mutants
-  ] ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [ verus ];
+  ];
 
   # `prove` checks every crate of the workspace whose Cargo.toml says
   # `[package.metadata.verus] verify = true`; `prove CRATE...` only those. The first pass also
