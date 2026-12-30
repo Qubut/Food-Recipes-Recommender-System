@@ -1,0 +1,74 @@
+# Every tunable value and every fact about the source files lives here.
+
+# `prepare` writes these files, one for each table of data/recipes.sqlite.
+[recipes]
+path = "artifacts/raw/recipes.csv"
+# First group is the recipe's slug within its address.
+slug = '/recipe/([^/]+)/detail\.aspx$'
+# One entry of the printed ingredient list, quotes included.
+list_item = '''"[^"]*"|'[^']*''''
+
+[crawl]
+recipes = "artifacts/raw/crawled_recipes.csv"
+ratings = "artifacts/raw/ratings.csv"
+
+# Which crawled recipe is which course recipe, written by `match`.
+[matching]
+table = "tables/matches.csv"
+close = 0.95
+batch = 512
+
+[prepared]
+recipes = "artifacts/recipes.parquet"
+ratings = "artifacts/ratings.parquet"
+
+[methods.taste]
+factors = 64
+init_std = 0.03
+history = 20
+epochs = 4
+patience = 2
+k = 3
+batch = 2048
+learning_rate = 0.001
+weight_decay = 0.0001
+seed = 42
+
+[methods.content]
+neutral = 3.0
+
+[methods.popular]
+# Likes count less as they age; chosen on the validation period.
+half_life_days = 1095.0
+
+[methods.item_knn]
+neighbours = 20
+block_rows = 4096
+# Cosine is multiplied by co / (co + shrinkage), so dishes with few common fans count less.
+shrinkage = 100.0
+
+[evaluation]
+train_share = 0.8
+known_share = 0.9
+k = 3
+active_from = 5
+
+[benchmark]
+# Two close methods swap places from sample to sample when only 2,000 people are judged.
+people = 20000
+batch = 256
+
+[model]
+tuned = "artifacts/taste-tuned.bpk"
+weights = "artifacts/taste.bpk"
+runs = "artifacts/runs"
+
+# Grams of one serving. The crawl gives each recipe's nutrition per serving, the course
+# gives it per 100 g. A recipe is measured when its energy is positive and each macronutrient
+# agrees with the per-100-g value times the serving within `relative_tolerance` of that value
+# plus `absolute_tolerance` grams. Any other recipe takes the median serving of its
+# `neighbours` most similar measured recipes by ingredients.
+[serving]
+relative_tolerance = 0.10
+absolute_tolerance = 0.3
+neighbours = 5
