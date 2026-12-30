@@ -61,9 +61,10 @@ fn sweep(assistant: &Assistant) -> Vec<Request> {
         &[(3, 5), (10, 4), (20, 5)],
         &[(3, 5), (10, 4), (20, 5), (40, 4), (55, 5), (60, 1)],
     ];
-    let wide = iproduct!(limits, kcal, [None, Some(20.0)], histories);
-    // Tight energy and time limits leave few dishes, so a limit can empty the list and a swap
-    // can fill it.
+    let wide = iproduct!([None], limits, kcal, [None, Some(20.0)], histories);
+    // One meal and tight energy and time limits leave few dishes, so a limit can empty the list
+    // and a swap can fill it.
+    let meals = [None, Some("dinner"), Some("dessert")];
     let limits: [&[&str]; 5] = [
         &["no_dairy"],
         &["vegan"],
@@ -74,10 +75,11 @@ fn sweep(assistant: &Assistant) -> Vec<Request> {
     let kcal = [60.0, 100.0, 150.0, 250.0].map(Some);
     let minutes = [None, Some(10.0), Some(20.0), Some(30.0)];
     let none: [&[(u32, u8)]; 1] = [&[]];
-    let tight = iproduct!(limits, kcal, minutes, none);
+    let tight = iproduct!(meals, limits, kcal, minutes, none);
     wide.chain(tight)
-        .map(|(limits, kcal, minutes, history)| {
+        .map(|(meal, limits, kcal, minutes, history)| {
             let extra = json!({
+                "meal": meal,
                 "limits": limits,
                 "left": left(kcal),
                 "max_minutes": minutes,
@@ -444,8 +446,8 @@ fn only_a_disliked_dish_never_comes_back() {
     assert_eq!(back, [true, true, false, false]);
 }
 
-/// A drink or a cake is no dinner, whatever else speaks for it; it is still offered as a snack, and
-/// "like this, but" stays with the kind of the dish it starts from.
+/// A drink or a cake is neither a dinner nor a snack, whatever else speaks for it, and each has a
+/// choice of its own. "Like this, but" stays with the kind of the dish it starts from.
 #[test]
 fn a_meal_offers_only_the_kinds_of_dishes_it_is_made_of() {
     let (settings, assistant, _) = &*FIXTURE;
@@ -460,8 +462,11 @@ fn a_meal_offers_only_the_kinds_of_dishes_it_is_made_of() {
     };
     let dinner = kinds(json!({"meal": "dinner"}));
     assert_eq!(dinner, settings.meals.dinner.kinds);
-    assert!(!dinner.contains(&Kind::Dessert) && !dinner.contains(&Kind::Drink));
-    assert!(kinds(json!({"meal": "snack"})).contains(&Kind::Dessert));
+    assert_eq!(kinds(json!({"meal": "dessert"})), [Kind::Dessert].into());
+    assert_eq!(kinds(json!({"meal": "drink"})), [Kind::Drink].into());
+    for meal in [dinner.clone(), kinds(json!({"meal": "snack"}))] {
+        assert!(meal.is_disjoint(&[Kind::Dessert, Kind::Drink].into()));
+    }
     assert!(kinds(json!({})).is_superset(&dinner));
     let recipes = assistant.pipeline.catalogue.recipes.iter();
     let sweets = recipes.filter(|recipe| recipe.kind == Kind::Dessert);

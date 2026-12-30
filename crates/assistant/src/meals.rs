@@ -19,7 +19,7 @@ pub struct Meal {
     pub kinds: BTreeSet<Kind>,
 }
 
-/// The meals of a day.
+/// The meals of a day, and what is eaten and drunk between them.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Meals {
@@ -27,6 +27,8 @@ pub struct Meals {
     pub lunch: Meal,
     pub dinner: Meal,
     pub snack: Meal,
+    pub dessert: Meal,
+    pub drink: Meal,
 }
 
 impl Meals {
@@ -37,6 +39,8 @@ impl Meals {
             MealTime::Lunch => &self.lunch,
             MealTime::Dinner => &self.dinner,
             MealTime::Snack => &self.snack,
+            MealTime::Dessert => &self.dessert,
+            MealTime::Drink => &self.drink,
         }
     }
 }

@@ -1,6 +1,6 @@
 <h1 align="center">What to eat</h1>
 
-<p align="center">A food recommender for breakfast, lunch, dinner and snacks, starting from what is in your fridge.</p>
+<p align="center">A food recommender for every meal, and for snacks, desserts and drinks, starting from what is in your fridge.</p>
 
 <h3 align="center"><a href="https://qubut.github.io/Food-Recipes-Recommender-System/">Open the app</a></h3>
 
@@ -86,7 +86,7 @@ cd Food-Recipes-Recommender-System
 devenv shell -- demo-sample
 ```
 
-Open <http://localhost:8080>. The sample has 140 recipes. The first run compiles everything and takes a while.
+Open <http://localhost:8080>. The sample has 144 recipes. The first run compiles everything and takes a while.
 
 For all 58,424 recipes and 3.8 million ratings:
 

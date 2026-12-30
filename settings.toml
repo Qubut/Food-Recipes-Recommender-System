@@ -180,7 +180,8 @@ explain_soon = 3
 # Share of the day's energy and macronutrients each meal aims at. Chinese Dietary Guidelines
 # 2022, principle 6, section 1 (如何安排一日三餐的时间和食物量): "早餐提供的能量应占全天总能量的
 # 25%-30%，午餐占30%-40%、晚餐占30%-35%。" Each share is the midpoint of its range. The guideline
-# gives no snack share; the snack share is what the three meals leave.
+# gives no share for anything between the meals: a snack, a dessert and a drink each aim at what the
+# three meals leave.
 #
 # `kinds` are the kinds of dishes offered for the meal. A side goes with another dish, so no meal
 # offers one alone; it can still be searched and logged.
@@ -188,7 +189,9 @@ explain_soon = 3
 breakfast = { share = 0.275, kinds = ["breakfast"] }
 lunch = { share = 0.35, kinds = ["main", "soup", "salad"] }
 dinner = { share = 0.325, kinds = ["main", "soup", "salad"] }
-snack = { share = 0.05, kinds = ["snack", "dessert", "drink", "bread"] }
+snack = { share = 0.05, kinds = ["snack", "bread"] }
+dessert = { share = 0.05, kinds = ["dessert"] }
+drink = { share = 0.05, kinds = ["drink"] }
 
 [defaults]
 # Course notes: one logged meal is 300 g and the day has 2200 kcal.

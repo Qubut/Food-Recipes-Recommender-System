@@ -70,7 +70,7 @@ export function today({ visitor: { preferences, meals }, timeZone, asked }: App.
   const target = preferences.target_kcal ?? defaults.kcal_per_day;
   const left = (key: "kcal" | "protein" | "carbohydrates" | "fat", day: number) =>
     Math.max(0, eaten.reduce((rest, meal) => rest - meal[key], day));
-  const now = zMealTime.exclude(["snack"]).options.find((name) => {
+  const now = zMealTime.extract(["breakfast", "lunch", "dinner"]).options.find((name) => {
     const { from, to } = defaults.meal_hours[name];
     return from <= hour && hour < to;
   });

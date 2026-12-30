@@ -1098,7 +1098,9 @@
           "breakfast",
           "lunch",
           "dinner",
-          "snack"
+          "snack",
+          "dessert",
+          "drink"
         ]
       },
       "Minutes": {

@@ -144,6 +144,8 @@ pub enum MealTime {
     Lunch,
     Dinner,
     Snack,
+    Dessert,
+    Drink,
 }
 
 /// One question to the assistant. Limits are absolute; thresholds may be relaxed.
