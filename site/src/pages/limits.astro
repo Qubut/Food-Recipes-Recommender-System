@@ -12,7 +12,8 @@ import pictures from "../data/limit-pictures.json";
 const { api, visitor } = Astro.locals;
 const { defaults, limits } = await serverSettings(api);
 const { preferences } = visitor;
-const { data: trace } = await api.trace({ body: question(Astro.locals, defaults) });
+/** Limits hold for every meal, so the count depends neither on the hour nor on what was eaten today. */
+const { data: trace } = await api.trace({ body: { ...question(Astro.locals, defaults), meal: undefined, left: undefined } });
 
 const chosen = limits.filter(({ name }) => preferences.limits.includes(name));
 const after = (stage: string) => trace.stages.find(({ name }) => name === stage)?.dishes ?? 0;
