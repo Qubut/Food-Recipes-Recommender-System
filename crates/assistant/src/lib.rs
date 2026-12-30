@@ -5,7 +5,9 @@
 
 pub mod api;
 pub mod catalogue;
+pub mod content;
 pub mod domain;
 pub mod likes;
 pub mod limits;
 pub mod meals;
+pub mod taste;
