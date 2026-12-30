@@ -10,4 +10,7 @@ pub mod domain;
 pub mod likes;
 pub mod limits;
 pub mod meals;
+pub mod pipeline;
+pub mod relaxation;
+pub mod retrieval;
 pub mod taste;
