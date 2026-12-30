@@ -40,8 +40,9 @@
       frame.src = asked.origin === APP ? asked : APP;
 
       addEventListener("message", ({ origin, data }) => {
-        if (origin !== APP) return;
-        if (!data.kept) return location.replace(APP + data.path);
+        // Browser extensions send messages of their own from inside the frame.
+        if (origin !== APP || typeof data?.path !== "string") return;
+        if (data.kept === false) return location.replace(APP + data.path);
         history.replaceState(null, "", `#${data.path}`);
         document.title = data.title;
       });
