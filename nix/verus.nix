@@ -38,13 +38,14 @@ let
       cp -r . $out/lib/verus
       chmod +x $out/lib/verus/verus $out/lib/verus/cargo-verus $out/lib/verus/rust_verify $out/lib/verus/z3
       # VERUS_USE_RUSTUP=0 stops the wrappers from asking rustup for a toolchain; the Z3 path is the
-      # bundled solver.
+      # bundled solver. The C compiler inherits the library path; on macOS only the fallback keeps it
+      # on its own LLVM.
       for tool in verus cargo-verus; do
         makeWrapper $out/lib/verus/$tool $out/bin/$tool \
           --set VERUS_USE_RUSTUP 0 \
           --set VERUS_Z3_PATH $out/lib/verus/z3 \
           --prefix PATH : ${verusRust}/bin \
-          --prefix ${if isDarwin then "DYLD_LIBRARY_PATH" else "LD_LIBRARY_PATH"} : ${verusRust}/lib
+          --prefix ${if isDarwin then "DYLD_FALLBACK_LIBRARY_PATH" else "LD_LIBRARY_PATH"} : ${verusRust}/lib
       done
       runHook postInstall
     '';
