@@ -7,7 +7,9 @@ use axum::Json;
 use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use serde::Serialize;
 use snafu::Snafu;
+use utoipa::IntoResponses;
 
 const FAILED: &str = "The assistant could not answer. The failure was logged on the server.";
 
@@ -37,6 +39,11 @@ pub enum Refusal {
     #[snafu(display("There is no {what}."))]
     Absent { what: &'static str },
 }
+
+/// The answer to a request that is refused.
+#[derive(Serialize, IntoResponses)]
+#[response(status = "default")]
+pub struct Refused(Problem);
 
 impl Refusal {
     fn status(&self) -> StatusCode {
@@ -70,7 +77,7 @@ impl IntoResponse for Refusal {
             worker::console_error!("{source}");
         }
         let error = self.told();
-        (self.status(), Json(Problem { error })).into_response()
+        (self.status(), Json(Refused(Problem { error }))).into_response()
     }
 }
 

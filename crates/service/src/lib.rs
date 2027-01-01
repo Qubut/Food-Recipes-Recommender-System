@@ -27,7 +27,8 @@ use worker::RateLimiter;
 
 use crate::accounts::{Account, Deletion, Login, PasswordChange, SignUp};
 use crate::refusal::{
-    AbsentSnafu, NameTakenSnafu, Refusal, TooManyTriesSnafu, WrongLoginSnafu, WrongPasswordSnafu,
+    AbsentSnafu, NameTakenSnafu, Refusal, Refused, TooManyTriesSnafu, WrongLoginSnafu,
+    WrongPasswordSnafu,
 };
 use crate::store::{Meal, MealInput, Preferences, Profile, Store};
 
@@ -84,7 +85,7 @@ async fn defaults(State(assistant): State<&'static Assistant>) -> Json<Defaults>
 }
 
 /// Finds dishes by the words of their names, so a meal that was never suggested can be logged too.
-#[utoipa::path(get, path = "/api/recipes",params(Search), responses((status = 200, body = Vec<Found>), (status = "default", body = Problem)))]
+#[utoipa::path(get, path = "/api/recipes",params(Search), responses((status = 200, body = Vec<Found>), Refused))]
 async fn recipes(
     State(assistant): State<&'static Assistant>,
     Query(search): Query<Search>,
@@ -94,7 +95,7 @@ async fn recipes(
 
 /// Answers a request. A signed-in person's answer is also logged, one `shown` row per dish
 /// with its rank.
-#[utoipa::path(post, path = "/api/recommend", responses((status = 200, body = Answer), (status = "default", body = Problem)))]
+#[utoipa::path(post, path = "/api/recommend", responses((status = 200, body = Answer), Refused))]
 async fn recommend(
     State(app): State<App>,
     account: Option<Account>,
@@ -108,7 +109,7 @@ async fn recommend(
 }
 
 /// Dishes for the coming days that share what they need, and the shopping list for them.
-#[utoipa::path(post, path = "/api/plan",responses((status = 200, body = Plan), (status = "default", body = Problem)))]
+#[utoipa::path(post, path = "/api/plan",responses((status = 200, body = Plan), Refused))]
 async fn plan(
     State(assistant): State<&'static Assistant>,
     Json(request): Json<Request>,
@@ -117,7 +118,7 @@ async fn plan(
 }
 
 /// How the same request is decided: the dishes each stage leaves and what each rule removes.
-#[utoipa::path(post, path = "/api/trace",responses((status = 200, body = Trace), (status = "default", body = Problem)))]
+#[utoipa::path(post, path = "/api/trace",responses((status = 200, body = Trace), Refused))]
 async fn trace(
     State(assistant): State<&'static Assistant>,
     Json(request): Json<Request>,
@@ -127,7 +128,7 @@ async fn trace(
 
 /// Creates an account and logs it in. A taken name answers 409: usernames are public handles,
 /// so revealing that a name is taken is accepted.
-#[utoipa::path(post, path = "/api/signup", responses((status = 200, body = Account), (status = "default", body = Problem)))]
+#[utoipa::path(post, path = "/api/signup", responses((status = 200, body = Account), Refused))]
 async fn signup(
     State(store): State<Store>,
     jar: CookieJar,
@@ -138,7 +139,7 @@ async fn signup(
 }
 
 /// Starts a session. The refusal does not say whether the name or the password was wrong.
-#[utoipa::path(post, path = "/api/login",responses((status = 200, body = Account), (status = "default", body = Problem)))]
+#[utoipa::path(post, path = "/api/login",responses((status = 200, body = Account), Refused))]
 async fn login(
     State(App { store, guesses, .. }): State<App>,
     jar: CookieJar,
@@ -151,7 +152,7 @@ async fn login(
 }
 
 /// Ends the caller's session. A caller without one gets the same answer.
-#[utoipa::path(post, path = "/api/logout",responses((status = 204), (status = "default", body = Problem)))]
+#[utoipa::path(post, path = "/api/logout",responses((status = 204), Refused))]
 async fn logout(
     State(store): State<Store>,
     jar: CookieJar,
@@ -162,13 +163,13 @@ async fn logout(
 
 /// Everything the account stored: preferences, ratings and meals. Without a session the answer is
 /// 401, as on every route that reads or writes for an account.
-#[utoipa::path(get, path = "/api/profile", responses((status = 200, body = Profile), (status = "default", body = Problem)))]
+#[utoipa::path(get, path = "/api/profile", responses((status = 200, body = Profile), Refused))]
 async fn profile(State(store): State<Store>, account: Account) -> Answered<Profile> {
     Ok(Json(store.profile(&account).await?))
 }
 
 /// Replaces every saved preference, pantry and limits included.
-#[utoipa::path(put, path = "/api/preferences", responses((status = 204), (status = "default", body = Problem)))]
+#[utoipa::path(put, path = "/api/preferences", responses((status = 204), Refused))]
 async fn set_preferences(
     State(store): State<Store>,
     account: Account,
@@ -179,7 +180,7 @@ async fn set_preferences(
 }
 
 /// Sets the rating of the dish; a second rating replaces the first.
-#[utoipa::path(put, path = "/api/ratings/{recipe}", responses((status = 204), (status = "default", body = Problem)))]
+#[utoipa::path(put, path = "/api/ratings/{recipe}", responses((status = 204), Refused))]
 async fn rate(
     State(app): State<App>,
     account: Account,
@@ -193,7 +194,7 @@ async fn rate(
 
 /// Takes the rating back, so the dish no longer says anything about the person's taste. One that
 /// was never rated answers 404.
-#[utoipa::path(delete, path = "/api/ratings/{recipe}",responses((status = 204), (status = "default", body = Problem)))]
+#[utoipa::path(delete, path = "/api/ratings/{recipe}",responses((status = 204), Refused))]
 async fn unrate(State(store): State<Store>, account: Account, Path(recipe): Path<u32>) -> Done {
     let what = "rating of that dish";
     ensure!(store.unrate(&account, recipe).await?, AbsentSnafu { what });
@@ -201,7 +202,7 @@ async fn unrate(State(store): State<Store>, account: Account, Path(recipe): Path
 }
 
 /// Logs one meal for its day. The nutrients come from the catalogue, never from the caller.
-#[utoipa::path(post, path = "/api/meals", responses((status = 200, body = Meal), (status = "default", body = Problem)))]
+#[utoipa::path(post, path = "/api/meals", responses((status = 200, body = Meal), Refused))]
 async fn log_meal(
     State(app): State<App>,
     account: Account,
@@ -213,7 +214,7 @@ async fn log_meal(
 
 /// Removes a meal that was logged by mistake. Another person's meal answers 404, like one that
 /// does not exist.
-#[utoipa::path(delete, path = "/api/meals/{id}",responses((status = 204), (status = "default", body = Problem)))]
+#[utoipa::path(delete, path = "/api/meals/{id}",responses((status = 204), Refused))]
 async fn unlog_meal(State(store): State<Store>, account: Account, Path(id): Path<String>) -> Done {
     let what = "such meal";
     ensure!(store.unlog_meal(&account, &id).await?, AbsentSnafu { what });
@@ -221,7 +222,7 @@ async fn unlog_meal(State(store): State<Store>, account: Account, Path(id): Path
 }
 
 /// Replaces the password. Other sessions of the account end, and this one gets a new cookie.
-#[utoipa::path(put, path = "/api/password", responses((status = 204), (status = "default", body = Problem)))]
+#[utoipa::path(put, path = "/api/password", responses((status = 204), Refused))]
 async fn change_password(
     State(store): State<Store>,
     account: Account,
@@ -237,7 +238,7 @@ async fn change_password(
 }
 
 /// Deletes the account with everything it stored, every session included.
-#[utoipa::path(delete, path = "/api/account", responses((status = 204), (status = "default", body = Problem)))]
+#[utoipa::path(delete, path = "/api/account", responses((status = 204), Refused))]
 async fn delete_account(
     State(store): State<Store>,
     account: Account,
@@ -248,7 +249,10 @@ async fn delete_account(
 }
 
 #[derive(OpenApi)]
-#[openapi(info(title = "Food counselling assistant", version = "0.1.0"))]
+#[openapi(
+    info(title = "Food counselling assistant", version = "0.1.0"),
+    components(schemas(Problem))
+)]
 struct Api;
 
 /// The routes that need no password.
