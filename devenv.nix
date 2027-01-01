@@ -10,6 +10,14 @@ let
       sqlite3 -readonly -csv -header data/recipes.sqlite "select * from $table" > "artifacts/raw/$table.csv"
     done
   '';
+  # Fetches the recipes of food.com.
+  foodCom = ''
+    set -euo pipefail
+    cd "$DEVENV_ROOT"
+    mkdir -p artifacts/raw
+    curl --fail --location --output artifacts/raw/food-com.parquet \
+      https://huggingface.co/datasets/everyinfra/food-com-recipes-user-reviews/resolve/a4a0936ff5ecfa3146610c679421587280a99ca2/data/RAW_recipes.parquet
+  '';
   # Draws the pages, lets `pack` write the assistant, and runs both with the pictures.
   run = pack: ''
     set -euo pipefail
@@ -59,6 +67,7 @@ in
   packages = [
     pkgs.miniserve
     pkgs.sqlite
+    pkgs.unzip
     # This nixpkgs revision builds it without the zstd library it asks for.
     (pkgs.worker-build.overrideAttrs (old: {
       buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.zstd ];
@@ -80,14 +89,23 @@ in
     };
     label-courses = {
       description = "label the recipes of food.com with what each is served as";
+      exec = "${foodCom} cargo run --release --quiet -- courses";
+    };
+    read-foods = {
+      description = "find what foods hold in products and food data; fetches 8 GB";
       exec = ''
-        set -euo pipefail
-        cd "$DEVENV_ROOT"
-        mkdir -p artifacts/raw
-        curl --fail --location --output artifacts/raw/food-com.parquet \
-          https://huggingface.co/datasets/everyinfra/food-com-recipes-user-reviews/resolve/a4a0936ff5ecfa3146610c679421587280a99ca2/data/RAW_recipes.parquet
-        cargo run --release --quiet -- courses
+        ${foodCom}
+        curl --fail --location --output artifacts/raw/open-food-facts.parquet \
+          https://huggingface.co/datasets/openfoodfacts/product-database/resolve/f8194242117b5fced464112006add3e611a1cd7b/food.parquet
+        curl --fail --location --output artifacts/raw/usda.zip \
+          https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip
+        unzip -p artifacts/raw/usda.zip '*/food.csv' > artifacts/raw/usda-foods.csv
+        cargo run --release --quiet -- mentions
       '';
+    };
+    experiment = {
+      description = "run one experiment, such as month or attack";
+      exec = ''cd "$DEVENV_ROOT" && cargo run --release --quiet -p experiments -- "$@"'';
     };
     prepare = {
       description = "join recipes and ratings into the tables everything reads";

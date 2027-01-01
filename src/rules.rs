@@ -7,9 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use assistant::api::Serving;
-use assistant::catalogue::{Aliases, Catalogue, Ingredient, Kind, Recipe, Swap};
-use filtering::{Choice, Dish, choice_verdict};
+use assistant::catalogue::{Aliases, Catalogue, Entry, Ingredient, Recipe, Swap};
+use filtering::{Choice, Class, Combination, Dish, Generator, choice_verdict};
 use ingredients::{Fact, Knowledge, Words, folded};
 use itertools::{Itertools, izip};
 use polars::prelude::{
@@ -22,31 +21,26 @@ use serde::de::DeserializeOwned;
 use snafu::{ResultExt, Snafu};
 
 use crate::data;
+use crate::data::mentions::MentionConfig;
 use crate::foods::{Foods, FoodsConfig};
+use crate::settings::{self, SettingsError};
 
 /// Why the rules cannot be used. A diet judged from half a table would be wrong without anyone
 /// noticing, so every fault stops the load.
 #[derive(Debug, Snafu)]
 pub enum RulesError {
-    #[snafu(display("cannot read rules {}", path.display()))]
-    Read {
-        path: PathBuf,
-        source: std::io::Error,
-    },
-    #[snafu(display("rules {} are invalid", path.display()))]
-    Parse {
-        path: PathBuf,
-        source: toml::de::Error,
-    },
-    #[snafu(display("cannot read the food table {}", path.display()))]
-    Table { path: PathBuf, source: PolarsError },
+    #[snafu(transparent)]
+    File { source: SettingsError },
+    #[snafu(display("cannot read the table {}", path.display()))]
+    Table { path: PathBuf, source: csv::Error },
+    #[snafu(display("cannot read the classes {}", path.display()))]
+    Classes { path: PathBuf, source: PolarsError },
     #[snafu(transparent)]
     Phrases { source: ingredients::BuildError },
 }
 
 /// Where the knowledge about food is read from.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct KnowledgeConfig {
     /// The rules file.
     pub rules: PathBuf,
@@ -56,36 +50,30 @@ pub struct KnowledgeConfig {
     /// treated as at home, unless a requested limit forbids their class.
     pub staple_share: f32,
     pub foods: FoodsConfig,
+    pub mentions: MentionConfig,
 }
 
-/// Everything the rules file declares, validated as one document.
+/// What the rules file declares.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RulesFile {
+pub struct Declared {
     /// Folder of the knowledge tables.
     knowledge: PathBuf,
-    quantile: f64,
+    /// Quantile at which minutes and steps count as the highest, so one extreme dish cannot
+    /// compress the scale of every other dish.
+    pub quantile: f64,
+    /// Entries of the ingredient lists that nobody eats, such as a toothpick.
     not_food: BTreeSet<String>,
-    unchecked: BTreeMap<Choice, Vec<String>>,
-    swaps: BTreeMap<String, String>,
+    /// What an ingredient list cannot show, by limit name.
+    pub unchecked: BTreeMap<Choice, Vec<String>>,
+    /// Each ingredient that may be replaced, and by what, in name order.
+    pub swaps: BTreeMap<String, String>,
 }
 
-/// One dish of the prepared table with its texts. Nutrition is per 100 g.
+/// One dish of the prepared table with its texts.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Row {
-    pub recipe: u32,
-    pub name: String,
-    pub kind: Kind,
-    pub slug: String,
-    pub kcal: f32,
-    pub protein: f32,
-    pub carbohydrates: f32,
-    pub fat: f32,
-    pub minutes: Option<f32>,
-    pub steps: u32,
-    /// Grams of the dish's own serving.
-    pub serving: f32,
-    pub serving_source: Serving,
+    #[serde(flatten)]
+    pub entry: Entry,
     pub ingredients: BTreeSet<String>,
     pub directions: Option<String>,
 }
@@ -102,17 +90,9 @@ struct Reading {
 /// The rules as loaded once.
 #[derive(Debug, Clone)]
 pub struct Rules {
+    pub declared: Declared,
     knowledge: Knowledge,
     pub foods: Foods,
-    /// Quantile at which minutes and steps count as the highest, so one extreme dish cannot
-    /// compress the scale of every other dish.
-    pub quantile: f64,
-    /// Entries of the ingredient lists that nobody eats, such as a toothpick.
-    not_food: BTreeSet<String>,
-    /// What an ingredient list cannot show, by limit name.
-    pub unchecked: BTreeMap<Choice, Vec<String>>,
-    /// Each ingredient that may be replaced, and by what, in name order.
-    pub swaps: BTreeMap<String, String>,
     pub aliases: Aliases,
 }
 
@@ -129,38 +109,31 @@ impl Rules {
             name: String,
             canonical: Option<String>,
         }
-        fn table<T: DeserializeOwned>(
-            path: &Path,
-            read: fn(&Path) -> PolarsResult<LazyFrame>,
-        ) -> Result<Vec<T>, RulesError> {
-            read(path)
+        fn classes<T: DeserializeOwned>(path: &Path) -> Result<Vec<T>, RulesError> {
+            data::parquet(path)
                 .and_then(LazyFrame::collect)
                 .and_then(|table| rows(&table))
-                .context(TableSnafu { path })
+                .context(ClassesSnafu { path })
         }
 
-        let path = &config.rules;
-        let text = std::fs::read_to_string(path).context(ReadSnafu { path })?;
-        let file: RulesFile = toml::from_str(&text).context(ParseSnafu { path })?;
-        let phrases: Vec<Known> = table(&file.knowledge.join("phrases.parquet"), data::parquet)?;
-        let facts = file.knowledge.join("phrase_classes.parquet");
-        let facts: Vec<Fact> = table(&facts, data::parquet)?;
-        let aliases = Some(config.aliases.as_path()).filter(|path| path.exists());
-        let aliases: Option<Vec<Alias>> = aliases.map(|path| table(path, data::csv)).transpose()?;
-        let path = &config.foods.table;
-        let foods = Foods::load(&config.foods).context(TableSnafu { path })?;
-        let phrases = phrases.into_iter().map(|known| known.phrase);
+        let declared: Declared = settings::read(&config.rules)?;
+        let known: Vec<Known> = classes(&declared.knowledge.join("phrases.parquet"))?;
+        let facts: Vec<Fact> = classes(&declared.knowledge.join("phrase_classes.parquet"))?;
+        let mentions: Vec<Fact> = table(&config.mentions.table)?;
+        let foods = Foods::load(&config.foods)?;
+        let aliases = config.aliases.exists().then(|| table(&config.aliases));
+        let aliases: Vec<Alias> = aliases.transpose()?.unwrap_or_default();
         // The first row of a name counts.
-        let aliases = aliases.into_iter().flatten().rev();
+        let aliases = aliases.into_iter().rev();
         let aliases =
             aliases.filter_map(|alias| Some((alias.name.to_lowercase(), alias.canonical?)));
+        let known: BTreeSet<String> = known.into_iter().map(|known| known.phrase).collect();
+        let facts = foods.corrected(&known, facts).collect_vec();
+        let claims = Choice::ALL.into_iter().flat_map(claims);
         Ok(Self {
-            knowledge: Knowledge::new(phrases, foods.corrected(facts))?,
+            knowledge: Knowledge::new(known, facts, claims)?.extended(mentions)?,
+            declared,
             foods,
-            quantile: file.quantile,
-            not_food: file.not_food,
-            unchecked: file.unchecked,
-            swaps: file.swaps,
             aliases: Aliases(aliases.collect()),
         })
     }
@@ -171,7 +144,11 @@ impl Rules {
         let uses = izip!(0_u32.., &readings)
             .flat_map(|(recipe, dish)| dish.ingredients.iter().map(move |name| (name, recipe)));
         let mut uses = uses.into_group_map();
-        let substitutes = self.swaps.values().map(|to| self.aliases.canonical(to));
+        let substitutes = self
+            .declared
+            .swaps
+            .values()
+            .map(|to| self.aliases.canonical(to));
         let ingredients = numbered(uses.keys().map(|name| (*name).clone()).chain(substitutes));
         let held = numbered(readings.iter().flat_map(|dish| {
             let swapped = dish.swapped.iter().flatten();
@@ -179,7 +156,7 @@ impl Rules {
         }));
         let swap = |(place, (from, to)): (usize, (&String, &String))| {
             let (word, by) = (folded(from), folded(to));
-            let names = |name: &String| Words::new([name], "").swapped(&word, &by).is_some();
+            let names = |name: &String| Words::new([name], "", "").swapped(&word, &by).is_some();
             let replaced = ingredients.iter().filter(|(name, _)| names(name));
             let changed = |(recipe, dish): (u32, &Reading)| {
                 let changed = dish.swapped[place].as_ref()?;
@@ -193,31 +170,19 @@ impl Rules {
                 dishes: izip!(0.., &readings).filter_map(changed).collect(),
             }
         };
-        let swaps = self.swaps.iter().enumerate().map(swap).collect();
-        let line = |row: &Row| row.name.to_lowercase().replace(['\r', '\n'], " ");
+        let swaps = self.declared.swaps.iter().enumerate().map(swap).collect();
+        let line = |row: &Row| row.entry.name.to_lowercase().replace(['\r', '\n'], " ");
         let names = rows.iter().map(line).join("\n");
         let effort = self.effort(&rows)?;
         let recipes = izip!(rows, &readings, effort)
-            .map(|(row, dish, effort)| Recipe {
-                recipe: row.recipe,
-                name: row.name,
-                kind: row.kind,
-                slug: row.slug,
-                kcal: row.kcal,
-                protein: row.protein,
-                carbohydrates: row.carbohydrates,
-                fat: row.fat,
-                minutes: row.minutes,
-                steps: row.steps,
-                effort,
-                serving: row.serving,
-                serving_source: row.serving_source,
-                ingredients: dish
-                    .ingredients
-                    .iter()
-                    .map(|name| ingredients[name])
-                    .collect(),
-                held: held[&dish.held],
+            .map(|(row, dish, effort)| {
+                let names = dish.ingredients.iter();
+                Recipe {
+                    entry: row.entry,
+                    effort,
+                    ingredients: names.map(|name| ingredients[name]).collect(),
+                    held: held[&dish.held],
+                }
             })
             .collect_vec();
         let ingredients = ingredients
@@ -250,36 +215,91 @@ impl Rules {
     /// How little work each dish is among all of them. One of unknown duration counts as taking the
     /// typical time.
     fn effort(&self, rows: &[Row]) -> PolarsResult<Vec<u32>> {
-        let minutes = |row: &Row| row.minutes.map(|minutes| minutes.ceil() as u32);
-        let time = span(rows.iter().filter_map(minutes), self.quantile)?;
-        let steps = span(rows.iter().map(|row| row.steps), self.quantile)?;
+        let clip = self.declared.quantile;
+        let entries = rows.iter().map(|row| &row.entry);
+        let time = span(entries.clone().filter_map(Entry::whole_minutes), clip)?;
+        let steps = span(entries.clone().map(|entry| entry.steps), clip)?;
         let half = |amount, span: Span| points(Wish::low(FULL / 2, amount, span.low, span.high));
-        let effort =
-            |row| half(minutes(row).unwrap_or(time.typical), time) + half(row.steps, steps);
-        Ok(rows.iter().map(effort).collect())
+        let effort = |entry: &Entry| {
+            let minutes = entry.whole_minutes().unwrap_or(time.typical);
+            half(minutes, time) + half(entry.steps, steps)
+        };
+        Ok(entries.map(effort).collect())
     }
 
     fn read(&self, row: &Row) -> Reading {
         let directions = row.directions.as_deref().unwrap_or_default();
-        let ingredients = row.ingredients.iter().map(|name| self.foods.read(name));
-        let words = Words::new(ingredients, &format!("{}\n{directions}", row.name));
+        let words = self.words(row.ingredients.iter(), &row.entry.name, directions);
         let swapped = |(from, to): (&String, &String)| {
             let words = words.swapped(&folded(from), &folded(to))?;
             Some(self.knowledge.held(&words))
         };
-        let food = row.ingredients.difference(&self.not_food);
+        let food = row.ingredients.difference(&self.declared.not_food);
+        let food = self.aliases.canonical_all(food);
+        let food = food.iter().flat_map(|entry| self.foods.parts(entry));
         Reading {
-            ingredients: self.aliases.canonical_all(food),
+            ingredients: food.map(str::to_owned).collect(),
             held: self.knowledge.held(&words),
-            swapped: self.swaps.iter().map(swapped).collect(),
+            swapped: self.declared.swaps.iter().map(swapped).collect(),
         }
+    }
+
+    /// The texts of a dish with each ingredient under the name the tables know it by.
+    fn words<'a>(
+        &'a self,
+        ingredients: impl Iterator<Item = &'a String>,
+        name: &str,
+        directions: &str,
+    ) -> Words {
+        let ingredients = ingredients.map(|name| self.foods.read(name));
+        Words::new(ingredients, name, directions)
+    }
+
+    /// What a dish outside the catalogue holds.
+    pub fn dish<'a>(
+        &'a self,
+        ingredients: impl Iterator<Item = &'a String>,
+        name: &str,
+        directions: &str,
+    ) -> Dish {
+        self.knowledge
+            .held(&self.words(ingredients, name, directions))
     }
 
     /// What one ingredient holds on its own.
     pub fn ingredient(&self, name: &str) -> Dish {
-        self.knowledge
-            .held(&Words::new([self.foods.read(&name.to_owned())], ""))
+        self.dish([name.to_owned()].iter(), "", "")
     }
+}
+
+/// The words by which the name of a dish says that it keeps `choice`, with the classes it is then
+/// free of: a "vegan" dish holds no egg, and a "gluten free" one no gluten.
+fn claims(choice: Choice) -> impl Iterator<Item = (String, Vec<Class>)> {
+    let generators = choice.shown().into_iter();
+    let free = generators.filter_map(|generator| match generator {
+        Generator::No(Combination::Alone(class)) | Generator::Allergy(class) => Some(class),
+        Generator::No(Combination::With(..)) | Generator::Sourced(_) => None,
+    });
+    let free = free.collect_vec();
+    let words = match choice {
+        Choice::Diet(diet) => vec![diet.to_string()],
+        // The last word of "tree_nut" is the one a name uses.
+        Choice::Allergy(class) => class.to_string().rsplit('_').next().map_or(vec![], |food| {
+            vec![
+                format!("no {food}"),
+                format!("{food} free"),
+                format!("{food}less"),
+            ]
+        }),
+    };
+    words.into_iter().map(move |words| (words, free.clone()))
+}
+
+/// Every row of the CSV file at `path`, whose first row names the columns.
+pub fn table<T: DeserializeOwned>(path: &Path) -> Result<Vec<T>, RulesError> {
+    csv::Reader::from_path(path)
+        .and_then(|file| file.into_deserialize().collect())
+        .context(TableSnafu { path })
 }
 
 /// Each distinct value with its place in their order.

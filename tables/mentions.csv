@@ -1,0 +1,825 @@
+phrase,class,status
+alfredo sauc,dairy,possible
+all purpos flour,gluten,possible
+almond butter,tree_nut,possible
+almond flour,tree_nut,possible
+almond meal,tree_nut,possible
+almond milk,tree_nut,possible
+almond past,tree_nut,possible
+amaretti,egg,possible
+amaretti,tree_nut,possible
+amaretto,dairy,possible
+american chees,dairy,possible
+anchovi,fish,possible
+anchovi fillet,fish,possible
+anchovi past,fish,possible
+andouill sausag,pork,sold
+angel food cake mix,egg,possible
+angel food cake mix,gluten,possible
+anim cracker,gluten,possible
+anim cracker,soy,possible
+asadero chees,dairy,possible
+asiago chees,dairy,possible
+asian season,gluten,possible
+asian season,soy,possible
+bacon,pork,sold
+bacon bit,pork,sold
+bacon piec,pork,sold
+barley flour,gluten,possible
+basil pesto,dairy,possible
+basil pesto,tree_nut,possible
+bearnais sauc,dairy,possible
+bearnais sauc,egg,possible
+beef,red_meat,sold
+beef base,red_meat,sold
+beef bouillon,soy,possible
+beef bouillon cube,soy,possible
+beef broth,red_meat,sold
+beef burger,red_meat,sold
+beef gravi,gluten,possible
+beef gravi,red_meat,sold
+beef gravi,soy,possible
+beef gravi mix,dairy,possible
+beef gravi mix,gluten,possible
+beef gravi mix,soy,possible
+beef hot dog,red_meat,sold
+beef jerki,red_meat,sold
+beef ravioli,dairy,possible
+beef ravioli,gluten,possible
+beef ravioli,red_meat,sold
+beef ravioli,soy,possible
+beef sausag,red_meat,sold
+beef steak,red_meat,sold
+beef stock,red_meat,sold
+beef stock cube,red_meat,sold
+beef tamal,red_meat,sold
+biscuit mix,dairy,possible
+biscuit mix,gluten,possible
+bisquick,gluten,possible
+bisto,gluten,possible
+bisto,soy,possible
+bittersweet chocol,dairy,possible
+bittersweet chocol chip,dairy,possible
+bittersweet chocol chip,soy,possible
+black bean garlic sauc,gluten,possible
+black bean garlic sauc,soy,possible
+black bean sauc,gluten,possible
+black bean sauc,soy,possible
+black forest ham,pork,sold
+black licoric,gluten,possible
+black sesam seed,sesame,possible
+blanch almond,tree_nut,possible
+blanch sliver almond,tree_nut,possible
+blue chees,dairy,possible
+bocconcini,dairy,possible
+bologna,pork,sold
+bologna,poultry,sold
+bologna,red_meat,sold
+boneless pork chop,pork,sold
+boneless skinless chicken breast,poultry,sold
+bran flake,gluten,possible
+bratwurst,pork,sold
+brazil nut,tree_nut,possible
+bread chicken nugget,poultry,sold
+bread chicken patti,poultry,sold
+bread flour,gluten,possible
+breakfast sausag,pork,sold
+breakfast sausag link,pork,sold
+brie chees,dairy,possible
+brioch bread,gluten,possible
+broth,poultry,sold
+brown ale,gluten,possible
+brown gravi mix,dairy,possible
+brown gravi mix,gluten,possible
+browni mix,gluten,possible
+buckwheat noodl,gluten,possible
+bulgur,gluten,possible
+butter mint,dairy,possible
+buttermilk,dairy,possible
+butterscotch chip,dairy,possible
+butterscotch chip,soy,possible
+caesar salad dress,dairy,possible
+caesar salad dress,egg,possible
+cake flour,gluten,possible
+calamari,shellfish,possible
+camembert chees,dairy,possible
+candi corn,egg,possible
+capellini,gluten,possible
+cashew,tree_nut,possible
+cashew halv,peanut,possible
+cashew halv,tree_nut,possible
+cashew nut,tree_nut,possible
+cashew piec,peanut,possible
+cashew piec,tree_nut,possible
+catalina dress,soy,possible
+catfish,fish,possible
+cavatappi pasta,gluten,possible
+cavatelli,egg,possible
+cavatelli,gluten,possible
+cheddar chees,dairy,possible
+chees curd,dairy,possible
+chees tortellini,dairy,possible
+chees tortellini,egg,possible
+chees tortellini,gluten,possible
+chicken,poultry,sold
+chicken base,poultry,sold
+chicken breast,poultry,sold
+chicken breast fillet,poultry,sold
+chicken breast tender,gluten,possible
+chicken broth,poultry,sold
+chicken drumstick,poultry,sold
+chicken fillet,poultry,sold
+chicken flavor stuf mix,poultry,sold
+chicken gravi,poultry,sold
+chicken gravi mix,poultry,sold
+chicken noodl soup,poultry,sold
+chicken sausag,poultry,sold
+chicken soup,poultry,sold
+chicken stock,poultry,sold
+chicken stock cube,poultry,sold
+chicken thigh,poultry,sold
+chili,red_meat,sold
+chili bean,soy,possible
+chili con carn,red_meat,sold
+chili oil,soy,possible
+chili season mix,gluten,possible
+chili with bean,red_meat,sold
+chive,dairy,possible
+chocol almond bark,dairy,possible
+chocol almond bark,soy,possible
+chocol almond bark,tree_nut,possible
+chocol chip cooki mix,gluten,possible
+chocol chip cooki mix,soy,possible
+chocol cooki pie crust,gluten,possible
+chocol cover peanut,dairy,possible
+chocol cover peanut,peanut,possible
+chocol cover peanut,soy,possible
+chocol cover raisin,dairy,possible
+chocol cover raisin,soy,possible
+chocol hazelnut spread,dairy,possible
+chocol hazelnut spread,tree_nut,possible
+chocol ice cream,dairy,possible
+chocol wafer,dairy,possible
+chocol wafer,gluten,possible
+chocol wafer,soy,possible
+chorizo sausag,pork,sold
+chow mein noodl,gluten,possible
+chow mein noodl,soy,possible
+chunk light tuna,fish,possible
+chunki peanut butter,peanut,possible
+ciabatta,gluten,possible
+ciabatta roll,gluten,possible
+clam,shellfish,possible
+clarifi butter,dairy,possible
+club cracker,gluten,possible
+club cracker,soy,possible
+cocktail frank,red_meat,sold
+cod,fish,possible
+coffe ice cream,dairy,possible
+coffe ice cream,egg,possible
+cognac,dairy,possible
+cognac,gluten,possible
+colbi,dairy,possible
+colbi chees,dairy,possible
+colbi monterey jack chees,dairy,possible
+coleslaw dress,egg,possible
+coleslaw dress,soy,possible
+conch,shellfish,possible
+conchigli,gluten,possible
+condens cream of chicken soup,poultry,sold
+condens tomato soup,gluten,possible
+cook bacon,pork,sold
+cook ham,pork,sold
+corn beef,red_meat,sold
+corn beef hash,red_meat,sold
+corn flake,gluten,possible
+corn muffin mix,gluten,possible
+cornbread mix,gluten,possible
+cornbread muffin mix,gluten,possible
+cornbread stuf mix,gluten,possible
+cornbread stuf mix,soy,possible
+cotija chees,dairy,possible
+countri sausag,pork,sold
+couscous,gluten,possible
+crack wheat,gluten,possible
+cracker meal,gluten,possible
+cream chees,dairy,possible
+cream of chicken soup,dairy,possible
+cream of chicken soup,gluten,possible
+cream of chicken soup,poultry,sold
+cream of chicken soup,soy,possible
+cream of mushroom soup,dairy,possible
+cream of mushroom soup,gluten,possible
+cream of mushroom soup,soy,possible
+creami italian dress,dairy,possible
+creami italian dress,soy,possible
+creami peanut butter,peanut,possible
+creami peanut butter,soy,possible
+creme de menth,dairy,possible
+creme de menth,soy,possible
+creme fraich,dairy,possible
+crisp rice cereal,gluten,possible
+crunchi peanut butter,peanut,possible
+dark chocol,soy,possible
+dark chocol chip,soy,possible
+dark chocol squar,dairy,possible
+dark chocol squar,soy,possible
+dark soy sauc,gluten,possible
+dark soy sauc,soy,possible
+demi glace,dairy,possible
+digest biscuit,gluten,possible
+dip chocol,dairy,possible
+ditalini,gluten,possible
+doubl cream,dairy,possible
+dri beef,red_meat,sold
+dri salami,pork,sold
+duck,soy,possible
+dulc de lech,dairy,possible
+edam chees,dairy,possible
+edamam,soy,possible
+egg substitut,egg,possible
+egg white,egg,possible
+egg yolk,egg,possible
+eggnog,dairy,possible
+eggnog,egg,possible
+elbow macaroni,gluten,possible
+enchilada sauc,soy,possible
+english muffin,gluten,possible
+english muffin,soy,possible
+english mustard,gluten,possible
+english walnut,dairy,possible
+english walnut,egg,possible
+english walnut,gluten,possible
+english walnut,tree_nut,possible
+escargot,dairy,possible
+escargot,tree_nut,possible
+evapor milk,dairy,possible
+extra lean ground beef,red_meat,sold
+extra sharp cheddar chees,dairy,possible
+farina,gluten,possible
+fat free evapor milk,dairy,possible
+feta,dairy,possible
+feta chees,dairy,possible
+fettuccin,gluten,possible
+filbert,tree_nut,possible
+fish oil,fish,possible
+fish sauc,fish,possible
+fleur de sel,dairy,possible
+flounder,fish,possible
+flounder fillet,fish,possible
+flour tortilla,gluten,possible
+focaccia bread,gluten,possible
+fontina,dairy,possible
+fontina chees,dairy,possible
+four chees blend,dairy,possible
+frank,pork,sold
+frank,poultry,sold
+frank,red_meat,sold
+frankfurt,pork,sold
+french dress,soy,possible
+french fri onion,gluten,possible
+french fri onion,soy,possible
+french onion dip,dairy,possible
+french roll,gluten,possible
+fresh goat chees,dairy,possible
+fri chicken,poultry,sold
+full fat milk,dairy,possible
+fusilli,gluten,possible
+garlic sausag,pork,sold
+genoa salami,pork,sold
+german chocol,gluten,possible
+german chocol,soy,possible
+ghee,dairy,possible
+gingersnap,dairy,possible
+gluten flour,gluten,possible
+goat chees,dairy,possible
+gorgonzola,dairy,possible
+gouda chees,dairy,possible
+graham cracker,gluten,possible
+graham cracker,soy,possible
+graham cracker crumb,gluten,possible
+grana padano,dairy,possible
+grana padano,egg,possible
+granola bar,dairy,possible
+granola bar,gluten,possible
+granola bar,soy,possible
+granola cereal,gluten,possible
+granola cereal,tree_nut,possible
+greek yogurt,dairy,possible
+green enchilada sauc,soy,possible
+grill chicken breast,poultry,sold
+ground almond,tree_nut,possible
+ground beef,red_meat,sold
+ground beef round,red_meat,sold
+ground chicken,poultry,sold
+ground chuck,red_meat,sold
+ground lamb,red_meat,sold
+ground pork,pork,sold
+ground round,gluten,possible
+ground round,soy,possible
+ground turkey,poultry,sold
+ground turkey breast,poultry,sold
+grouper,fish,possible
+grouper fillet,fish,possible
+gruyer,dairy,possible
+gruyer chees,dairy,possible
+haddock,fish,possible
+haddock fillet,fish,possible
+haddock fillet,gluten,possible
+hake fillet,fish,possible
+half and half,dairy,possible
+halibut,fish,possible
+halibut fillet,fish,possible
+halloumi chees,dairy,possible
+ham,pork,sold
+hamburg bun,gluten,possible
+hamburg bun,soy,possible
+hard boil egg,egg,possible
+hard salami,pork,sold
+hard salami,red_meat,sold
+havarti chees,dairy,possible
+hazelnut,dairy,possible
+hazelnut,tree_nut,possible
+heavi cream,dairy,possible
+heavi whip cream,dairy,possible
+herring fillet,fish,possible
+hoagi roll,gluten,possible
+hoagi roll,soy,possible
+hoisin sauc,gluten,possible
+hoisin sauc,sesame,possible
+hoisin sauc,soy,possible
+hollandais sauc,dairy,possible
+hollandais sauc,egg,possible
+honey roast almond,peanut,possible
+honey roast almond,tree_nut,possible
+honey roast ham,pork,sold
+honey wheat bread,gluten,possible
+honey wheat bread,soy,possible
+hot chili oil,soy,possible
+hot cocoa mix,dairy,possible
+hot dog,pork,sold
+hot dog,red_meat,sold
+hot dog bun,gluten,possible
+hot dog bun,soy,possible
+hot italian sausag,pork,sold
+ice cream cone,dairy,possible
+ice cream cone,gluten,possible
+ice cream cone,soy,possible
+ice cream sandwich,dairy,possible
+ice cream sandwich,gluten,possible
+ice cream sandwich,soy,possible
+imit bacon bit,soy,possible
+imit crabmeat,egg,possible
+imit crabmeat,fish,possible
+imit crabmeat,gluten,possible
+imit crabmeat,soy,possible
+irish cream,dairy,possible
+isra couscous,gluten,possible
+italian chees,dairy,possible
+italian chees blend,dairy,possible
+italian dress,soy,possible
+italian salad dress,soy,possible
+italian sausag,pork,sold
+jalapeno jack chees,dairy,possible
+kaiser roll,gluten,possible
+kefir,dairy,possible
+ketjap mani,soy,possible
+kielbasa,pork,sold
+king prawn,shellfish,possible
+kirsch,dairy,possible
+ladyfing,egg,possible
+ladyfing,gluten,possible
+lager beer,gluten,possible
+lardon,pork,sold
+lasagna sheet,egg,possible
+lasagna sheet,gluten,possible
+lavash bread,gluten,possible
+lean ground beef,red_meat,sold
+lean ground turkey,poultry,sold
+leek,dairy,possible
+lemon curd,dairy,possible
+lemon curd,egg,possible
+licoric,gluten,possible
+light cream,dairy,possible
+light cream chees,dairy,possible
+light mayonnais,egg,possible
+light mayonnais,soy,possible
+light sour cream,dairy,possible
+light soy sauc,gluten,possible
+light soy sauc,soy,possible
+lime sherbet,dairy,possible
+linguin,gluten,possible
+liquid shorten,soy,possible
+lobster,shellfish,possible
+lobster tail,shellfish,possible
+low fat ricotta chees,dairy,possible
+low fat vanilla yogurt,dairy,possible
+lox,fish,possible
+m m,dairy,possible
+m m,soy,possible
+macadamia,soy,possible
+macadamia,tree_nut,possible
+macadamia nut,tree_nut,possible
+mackerel,fish,possible
+malt extract,gluten,possible
+malt milk ball,dairy,possible
+malt milk ball,gluten,possible
+malt milk ball,soy,possible
+manchego chees,dairy,possible
+manicotti,dairy,possible
+manicotti,egg,possible
+manicotti,gluten,possible
+mar bar,dairy,possible
+mar bar,egg,possible
+mar bar,gluten,possible
+mar bar,soy,possible
+margarin,dairy,possible
+margarin,soy,possible
+mari biscuit,dairy,possible
+mari biscuit,gluten,possible
+marmit,gluten,possible
+marsala,dairy,possible
+marshmallow creme,egg,possible
+marzipan,tree_nut,possible
+mascarpon,dairy,possible
+mascarpon chees,dairy,possible
+matzo,gluten,possible
+mayonnais,egg,possible
+mayonnais,soy,possible
+meatbal,pork,sold
+meatbal,red_meat,sold
+meatloaf,red_meat,sold
+medium egg noodl,egg,possible
+medium egg noodl,gluten,possible
+mexican blend chees,dairy,possible
+mild italian sausag,pork,sold
+milk,dairy,possible
+milk chocol,dairy,possible
+milk chocol,soy,possible
+milk chocol chip,dairy,possible
+milk chocol chip,soy,possible
+milk chocol kiss,dairy,possible
+milk chocol kiss,soy,possible
+milo,dairy,possible
+milo,gluten,possible
+mini chocol chip,dairy,possible
+mini chocol chip,soy,possible
+miniatur peanut butter cup,dairy,possible
+miniatur peanut butter cup,peanut,possible
+miniatur peanut butter cup,soy,possible
+mint chocol chip,dairy,possible
+mint chocol chip,soy,possible
+miracl whip,egg,possible
+miracl whip,soy,possible
+miso,soy,possible
+monkfish,fish,possible
+monterey jack chees,dairy,possible
+mortadella,pork,sold
+mozzarella chees,dairy,possible
+muenster chees,dairy,possible
+mushroom gravi mix,red_meat,sold
+mussel,shellfish,possible
+neufchatel chees,dairy,possible
+no bean chili,pork,sold
+no bean chili,red_meat,sold
+nonfat milk,dairy,possible
+nonpareil,soy,possible
+nutella,dairy,possible
+nutella,soy,possible
+nutella,tree_nut,possible
+oat bran,gluten,possible
+octopus,shellfish,possible
+old cheddar chees,dairy,possible
+onion gravi mix,dairy,possible
+onion gravi mix,gluten,possible
+onion gravi mix,soy,possible
+onion soup mix,soy,possible
+orang sherbet,dairy,possible
+orecchiett,gluten,possible
+oreo cooki,gluten,possible
+oreo cooki,soy,possible
+orzo,gluten,possible
+orzo pasta,gluten,possible
+ovaltin,dairy,possible
+ovaltin,gluten,possible
+oven roast turkey breast,poultry,sold
+oyster,shellfish,possible
+oyster sauc,shellfish,possible
+pancak mix,gluten,possible
+pancetta,pork,sold
+panetton,dairy,possible
+panetton,egg,possible
+panetton,gluten,possible
+panko breadcrumb,gluten,possible
+parma ham,pork,sold
+parmesan chees,dairy,possible
+parmigiano,dairy,possible
+parmigiano reggiano chees,dairy,possible
+part skim ricotta chees,dairy,possible
+pastrami,red_meat,sold
+peanut,peanut,possible
+peanut butter,peanut,possible
+peanut butter chip,dairy,possible
+peanut butter chip,peanut,possible
+peanut butter chip,soy,possible
+peanut butter cooki mix,gluten,possible
+peanut butter cooki mix,soy,possible
+peanut oil,peanut,possible
+pearl barley,gluten,possible
+pecan,tree_nut,possible
+pecan halv,tree_nut,possible
+pecan piec,tree_nut,possible
+penn,gluten,possible
+penn pasta,gluten,possible
+penn rigat,gluten,possible
+pepperoni,pork,sold
+pepperoni,red_meat,sold
+pepperoni slice,pork,sold
+pesto sauc,dairy,possible
+pie appl,dairy,possible
+pie appl,gluten,possible
+pie appl,soy,possible
+pierogi,dairy,possible
+pierogi,egg,possible
+pierogi,gluten,possible
+pierogi,soy,possible
+pistachio,tree_nut,possible
+pistachio nut,tree_nut,possible
+pizza chees,dairy,possible
+pizza chees,gluten,possible
+pizza chees,soy,possible
+pizza dough,gluten,possible
+plain flour,gluten,possible
+poblano pepper,dairy,possible
+polish kielbasa,pork,sold
+polish kielbasa,red_meat,sold
+polish sausag,pork,sold
+polish sausag,red_meat,sold
+pollock fillet,fish,possible
+polska kielbasa,pork,sold
+polska kielbasa,red_meat,sold
+pork,pork,sold
+pork and bean,pork,sold
+pork and bean in tomato sauc,pork,sold
+pork bean,pork,sold
+pork gravi,gluten,possible
+pork gravi mix,dairy,possible
+pork gravi mix,gluten,possible
+pork gravi mix,soy,possible
+pork loin steak,pork,sold
+pork rind,pork,sold
+pork sausag,pork,sold
+pork sausag link,pork,sold
+pork tenderloin,pork,sold
+port wine,dairy,possible
+porter,gluten,possible
+powder drink mix,dairy,possible
+prawn,shellfish,possible
+pretzel,dairy,possible
+pretzel,gluten,possible
+pretzel,soy,possible
+pretzel stick,gluten,possible
+pretzel stick,soy,possible
+pretzel twist,gluten,possible
+pretzel twist,soy,possible
+prosciutto,pork,sold
+prosciutto di parma,pork,sold
+provolon chees,dairy,possible
+puf wheat cereal,gluten,possible
+puff pastri,gluten,possible
+quark,dairy,possible
+queso fresco,dairy,possible
+rabbit,dairy,possible
+rabbit,soy,possible
+radiator,gluten,possible
+raisin bran cereal,gluten,possible
+ramen noodl,gluten,possible
+ranch dress,dairy,possible
+ranch dress,egg,possible
+ranch dress,soy,possible
+ranch dress mix,dairy,possible
+raspberri sherbet,dairy,possible
+raspberri vinaigrett dress,soy,possible
+raw peanut,peanut,possible
+raw shrimp,shellfish,possible
+red enchilada sauc,soy,possible
+red miso,soy,possible
+red pepper past,gluten,possible
+red velvet cake mix,gluten,possible
+reduc fat mozzarella chees,dairy,possible
+reduc fat sour cream,dairy,possible
+reduc sodium chicken broth,poultry,sold
+rice bubbl,gluten,possible
+ricotta chees,dairy,possible
+rigatoni pasta,gluten,possible
+ritz cracker,gluten,possible
+ritz cracker,soy,possible
+roast beef,red_meat,sold
+roast chicken,poultry,sold
+roast chicken breast,poultry,sold
+roast garlic alfredo sauc,dairy,possible
+roast garlic alfredo sauc,egg,possible
+roast garlic alfredo sauc,soy,possible
+roast pistachio,tree_nut,possible
+roast turkey,poultry,sold
+romano chees,dairy,possible
+rotini pasta,gluten,possible
+salami,pork,sold
+salmon,fish,possible
+salmon fillet,fish,possible
+salmon steak,fish,possible
+salsa con queso,dairy,possible
+salsa con queso,soy,possible
+salt butter,dairy,possible
+salt cashew,tree_nut,possible
+salt mix nut,peanut,possible
+salt mix nut,tree_nut,possible
+saltin,gluten,possible
+saltin cracker,gluten,possible
+saltin cracker,soy,possible
+sardin,fish,possible
+sausag,pork,sold
+sausag gravi,pork,sold
+sausag link,pork,sold
+sausag patti,pork,sold
+sea bass,fish,possible
+sea bass fillet,fish,possible
+seafood cocktail sauc,soy,possible
+season stuf mix,gluten,possible
+season stuf mix,soy,possible
+seitan,gluten,possible
+seitan,soy,possible
+self rais flour,gluten,possible
+self rise flour,gluten,possible
+semi sweet chocol chip,dairy,possible
+semi sweet chocol chip,soy,possible
+semisweet chocol,dairy,possible
+semisweet chocol,soy,possible
+semolina,gluten,possible
+serrano ham,pork,sold
+sesam,sesame,possible
+sesam oil,sesame,possible
+sesam past,sesame,possible
+sesam seed,sesame,possible
+sesam seed oil,sesame,possible
+sesam stick,gluten,possible
+sesam stick,sesame,possible
+sesam stick,soy,possible
+sharp cheddar chees,dairy,possible
+shell pistachio,tree_nut,possible
+shortbread cooki,dairy,possible
+shortbread cooki,gluten,possible
+shortbread cooki,soy,possible
+shortcrust pastri,gluten,possible
+shorten,soy,possible
+shoyu,gluten,possible
+shoyu,soy,possible
+shred wheat cereal,gluten,possible
+silken tofu,soy,possible
+skim milk,dairy,possible
+skim milk powder,dairy,possible
+skirt steak,soy,possible
+slice almond,tree_nut,possible
+sliver almond,tree_nut,possible
+smoke almond,tree_nut,possible
+smoke bacon,pork,sold
+smoke cheddar chees,dairy,possible
+smoke chicken breast,poultry,sold
+smoke gouda chees,dairy,possible
+smoke mackerel,fish,possible
+smoke oyster,shellfish,possible
+smoke pork sausag,pork,sold
+smoke salmon,fish,possible
+smoke sausag,pork,sold
+smoke sausag,red_meat,sold
+smoke turkey,poultry,sold
+smoke turkey breast,poultry,sold
+soba noodl,gluten,possible
+soda cracker,gluten,possible
+sole fillet,fish,possible
+sole fillet,gluten,possible
+somen noodl,gluten,possible
+sour cream,dairy,possible
+soy chorizo,soy,possible
+soy sauc,gluten,possible
+soy sauc,soy,possible
+soya milk,soy,possible
+soya sauc,soy,possible
+soybean,soy,possible
+soybean oil,soy,possible
+soybean past,soy,possible
+soymilk,soy,possible
+spaghetti,gluten,possible
+spaghetti sauc mix,dairy,possible
+spaghettini,gluten,possible
+spanish peanut,peanut,possible
+spelt,gluten,possible
+spelt flour,gluten,possible
+spinach fettuccin,gluten,possible
+squid,shellfish,possible
+stilton chees,dairy,possible
+stir fri sauc,gluten,possible
+stir fri sauc,soy,possible
+strawberri ice cream,dairy,possible
+streaki bacon,pork,sold
+submarin roll,gluten,possible
+sugar cooki mix,gluten,possible
+summer sausag,pork,sold
+summer sausag,red_meat,sold
+sweet italian sausag,pork,sold
+sweet soy sauc,gluten,possible
+sweet soy sauc,soy,possible
+sweeten condens milk,dairy,possible
+swiss chees,dairy,possible
+swordfish,fish,possible
+swordfish steak,fish,possible
+tabl cream,dairy,possible
+tahini,sesame,possible
+taleggio,dairy,possible
+tamari,soy,possible
+tamari soy sauc,soy,possible
+tapioca pud,dairy,possible
+tasti chees,dairy,possible
+teff flour,gluten,possible
+tempeh,soy,possible
+teriyaki marinad,gluten,possible
+teriyaki marinad,soy,possible
+teriyaki sauc,gluten,possible
+teriyaki sauc,soy,possible
+textur veget protein,soy,possible
+thousand island dress,egg,possible
+thousand island dress,soy,possible
+tilapia fillet,fish,possible
+toast oat cereal,gluten,possible
+toast sesam oil,sesame,possible
+tomato soup,dairy,possible
+trout,fish,possible
+trout fillet,fish,possible
+tuna,fish,possible
+tuna fillet,fish,possible
+tuna steak,fish,possible
+turkey,poultry,sold
+turkey bacon,poultry,sold
+turkey breakfast sausag,poultry,sold
+turkey breast,poultry,sold
+turkey gravi,dairy,possible
+turkey gravi,gluten,possible
+turkey gravi,poultry,sold
+turkey gravi mix,dairy,possible
+turkey gravi mix,gluten,possible
+turkey gravi mix,poultry,sold
+turkey ham,poultry,sold
+turkey meatbal,poultry,sold
+turkey sausag,poultry,sold
+udon noodl,gluten,possible
+unbleach flour,gluten,possible
+unsalt butter,dairy,possible
+vanilla,dairy,possible
+vanilla bean,dairy,possible
+vanilla wafer,dairy,possible
+vanilla wafer,gluten,possible
+vanilla wafer,soy,possible
+vanilla wafer cooki,dairy,possible
+vanilla wafer cooki,gluten,possible
+vanilla wafer cooki,soy,possible
+vegemit,gluten,possible
+veget oil,soy,possible
+veget shorten,soy,possible
+vegetarian sausag,gluten,possible
+vegetarian sausag,soy,possible
+veggi crumbl,gluten,possible
+veggi crumbl,soy,possible
+vienna sausag,pork,sold
+vienna sausag,poultry,sold
+vienna sausag,red_meat,sold
+vodka sauc,dairy,possible
+walnut,tree_nut,possible
+walnut halv,tree_nut,possible
+walnut oil,tree_nut,possible
+walnut piec,tree_nut,possible
+weet bix,gluten,possible
+weetabix,gluten,possible
+wheat beer,gluten,possible
+wheat bran,gluten,possible
+wheat flake,gluten,possible
+wheat germ,gluten,possible
+whey protein,dairy,possible
+whip cream,dairy,possible
+white bread flour,gluten,possible
+white cake mix,gluten,possible
+white cake mix,soy,possible
+white cheddar chees,dairy,possible
+white chocol,dairy,possible
+white chocol,soy,possible
+white chocol chip,dairy,possible
+white chocol chip,soy,possible
+white miso,soy,possible
+white sesam seed,sesame,possible
+whole milk,dairy,possible
+whole wheat elbow macaroni,gluten,possible
+whole wheat flour,gluten,possible
+whole wheat hamburg bun,gluten,possible
+whole wheat hamburg bun,soy,possible
+worcestershir sauc,fish,possible
+ziti pasta,dairy,possible
+ziti pasta,gluten,possible
