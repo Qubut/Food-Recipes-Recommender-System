@@ -1,59 +1,24 @@
 //! The assistant over the course fixture: that its answers carry out what the proved crates
 //! decide, and that the sentences it writes are true of the data.
 
-mod support;
-
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
-use std::sync::LazyLock;
 
-use assistant::Assistant;
 use assistant::api::RelaxationKind;
 use assistant::catalogue::{Kind, Swap};
-use assistant::domain::{Change, Critique, LIKED_FROM, Request, Stars, Verdict};
+use assistant::domain::{Change, Critique, LIKED_FROM, MealTime, Request};
 use filtering::{Choice, Verdict as Decision, person_verdict, portion_kcal};
 use food_counsellor::data::Tables;
 use food_counsellor::pack;
 use food_counsellor::rules::Rules;
-use food_counsellor::settings::Settings;
 use itertools::{Itertools, iproduct, izip};
 use polars::prelude::DataType;
+use rstest::rstest;
 use serde_json::{Value, json};
-use support::{assistant_from, fixture_settings};
 
-static FIXTURE: LazyLock<(Settings, Assistant, Tables)> = LazyLock::new(|| {
-    let dir = tempfile::tempdir().unwrap();
-    let settings = fixture_settings(&dir);
-    let (assistant, tables, _) = assistant_from(&settings, &dir);
-    (settings, assistant, tables)
-});
-
-static RULES: LazyLock<Rules> = LazyLock::new(|| Rules::load(&FIXTURE.0.knowledge).unwrap());
-
-/// A request with the assistant's own weights and the fields of `extra`.
-fn request(assistant: &Assistant, extra: Value) -> Request {
-    let mut request = json!({"weights": assistant.defaults().weights});
-    let fields = request.as_object_mut().unwrap();
-    fields.extend(extra.as_object().cloned().unwrap());
-    serde_json::from_value(request).unwrap()
-}
-
-fn verdicts(ratings: &[(u32, u8)]) -> Vec<Verdict> {
-    ratings
-        .iter()
-        .map(|&(recipe, stars)| Verdict {
-            recipe,
-            stars: Stars::try_new(stars).unwrap(),
-        })
-        .collect()
-}
-
-fn left(kcal: Option<f32>) -> Value {
-    kcal.map_or(Value::Null, |kcal| json!({"kcal": kcal}))
-}
+use crate::{FIXTURE, SETTINGS, fixture, request, verdicts};
 
 /// A spread of requests: limit sets, energy and time limits, and rating histories.
-fn sweep(assistant: &Assistant) -> Vec<Request> {
+fn sweep() -> Vec<Request> {
     let limits: [&[&str]; 4] = [&[], &["vegetarian"], &["halal"], &["no_dairy", "no_gluten"]];
     let kcal = [None, Some(700.0), Some(250.0), Some(0.0)];
     let histories: [&[(u32, u8)]; 3] = [
@@ -81,11 +46,11 @@ fn sweep(assistant: &Assistant) -> Vec<Request> {
             let extra = json!({
                 "meal": meal,
                 "limits": limits,
-                "left": left(kcal),
+                "left": kcal.map(|kcal| json!({"kcal": kcal})),
                 "max_minutes": minutes,
                 "verdicts": verdicts(history),
             });
-            request(assistant, extra)
+            request(1.0, extra)
         })
         .collect()
 }
@@ -95,7 +60,8 @@ fn sweep(assistant: &Assistant) -> Vec<Request> {
 /// trace explains the same list, and the shopping list is what its dishes miss.
 #[test]
 fn an_answer_shows_what_the_stages_decided() {
-    let (_, assistant, _) = &*FIXTURE;
+    let (settings, assistant, _) = &*FIXTURE;
+    let rules = Rules::load(&settings.knowledge).unwrap();
     let all = &assistant.pipeline.catalogue;
     let catalogue = &all.recipes;
     let held = |place: u32| &all.held[place as usize];
@@ -107,7 +73,7 @@ fn an_answer_shows_what_the_stages_decided() {
         })
         .collect_vec();
     let mut seen = BTreeMap::from([("listed", 0), ("swap", 0), ("over", 0)]);
-    for request in sweep(assistant) {
+    for request in sweep() {
         let limits = request.limits.iter().copied().collect_vec();
         let forbidden = |recipe: u32| {
             person_verdict(&limits, held(catalogue[recipe as usize].held)) == Decision::Forbidden
@@ -159,7 +125,7 @@ fn an_answer_shows_what_the_stages_decided() {
         assert_eq!((left[0], left[3]), (catalogue.len(), answer.dishes.len()));
 
         for name in assistant.at_home(&request) {
-            let verdict = person_verdict(&limits, &RULES.ingredient(&name));
+            let verdict = person_verdict(&limits, &rules.ingredient(&name));
             assert_eq!(verdict, Decision::Allowed, "{name} is assumed at home");
         }
         let plan = assistant.plan(&request).unwrap();
@@ -219,10 +185,10 @@ fn counterfactual_and_people_reasons_hold_when_rechecked() {
     };
     let asked = histories
         .iter()
-        .map(|history| request(assistant, json!({"verdicts": verdicts(history)})));
+        .map(|history| request(1.0, json!({"verdicts": verdicts(history)})));
     let names = tables.recipes.column("name").unwrap().str().unwrap();
     let mut counterfactual = 0;
-    for request in sweep(assistant).into_iter().chain(asked) {
+    for request in sweep().into_iter().chain(asked) {
         let liked = |name: &str| -> u32 {
             let mut liked = request
                 .verdicts
@@ -264,13 +230,11 @@ fn critiques_state_the_exact_gain_for_each_change() {
         [3_u32, 10, 20, 40, 55],
         [Change::Lighter, Change::LessFat, Change::Quicker]
     ) {
-        let request = Request {
-            critique: Some(Critique {
-                recipe: bar,
-                change,
-            }),
-            ..request(assistant, json!({}))
+        let critique = Critique {
+            recipe: bar,
+            change,
         };
+        let request = request(1.0, json!({"critique": critique}));
         let criticised = &catalogue[bar as usize];
         let portion = |per_100: f32| per_100 * criticised.serving / 100.0;
         for dish in &assistant.answer(&request).unwrap().dishes {
@@ -324,8 +288,7 @@ fn a_search_matches_every_word_and_puts_the_prefix_then_the_shorter_name_first()
 
 #[test]
 fn the_taste_history_takes_the_latest_verdicts_first() {
-    let (settings, ..) = &*FIXTURE;
-    let taste = &settings.methods.taste;
+    let taste = &SETTINGS.methods.taste;
     let ratings = (1..=50).map(|recipe| (recipe, 5 - recipe as u8 % 2 * 3));
     let history = taste.history(&verdicts(&ratings.collect_vec()));
     let liked = (2..).step_by(2).take(taste.history.get());
@@ -335,7 +298,7 @@ fn the_taste_history_takes_the_latest_verdicts_first() {
 #[test]
 fn a_missing_model_is_an_error_that_names_the_training_command() {
     let dir = tempfile::tempdir().unwrap();
-    let mut settings = fixture_settings(&dir);
+    let mut settings = fixture::settings(&dir);
     let mut tables = Tables::build(&settings).unwrap();
     tables.save(&settings).unwrap();
     settings.model.weights = dir.path().join("absent.bpk");
@@ -348,13 +311,13 @@ fn leaving_one_rating_out_ranks_like_a_request_that_never_had_it() {
     let (_, assistant, _) = &*FIXTURE;
     let pipeline = &assistant.pipeline;
     let ratings = [(2, 5), (4, 5), (6, 4), (8, 1), (10, 5)];
-    let all = request(assistant, json!({"verdicts": verdicts(&ratings)}));
+    let all = request(1.0, json!({"verdicts": verdicts(&ratings)}));
     let candidates = pipeline.retrieve(&all);
     let kept = pipeline.rank(&candidates, &all).unwrap().kept;
     for (dish, _) in ratings {
         let rest = ratings.into_iter().filter(|(rated, _)| *rated != dish);
         let rest = json!({"verdicts": verdicts(&rest.collect_vec())});
-        let never = pipeline.rank(&candidates, &request(assistant, rest));
+        let never = pipeline.rank(&candidates, &request(1.0, rest));
         let without = pipeline.rank_without(&candidates, &all, &kept, dish);
         let (never, without) = (never.unwrap(), without.unwrap());
         assert!(without.kept.contains(&dish));
@@ -375,32 +338,29 @@ fn a_missing_or_damaged_packed_file_is_an_error_that_names_the_command() {
 }
 
 #[test]
-fn unknown_limits_and_dishes_are_faults_of_the_request() {
-    let (_, assistant, _) = &*FIXTURE;
+fn an_unknown_limit_is_named_in_the_error() {
     assert!(Choice::try_from("kosher".to_owned()).is_ok());
     let error = serde_json::from_value::<Choice>(json!("kosherish")).unwrap_err();
     assert!(error.to_string().contains("kosherish"), "{error}");
-    let verdict = request(assistant, json!({"verdicts": verdicts(&[(9_999, 5)])}));
-    assert_eq!(assistant.answer(&verdict).unwrap_err().recipe, 9_999);
-    let eaten = request(assistant, json!({"eaten": [{"recipe": 9_999, "days": 1}]}));
-    assert_eq!(assistant.answer(&eaten).unwrap_err().recipe, 9_999);
-    let critique = Request {
-        critique: Some(Critique {
-            recipe: 9_999,
-            change: Change::Quicker,
-        }),
-        ..request(assistant, json!({}))
-    };
-    assert_eq!(assistant.plan(&critique).unwrap_err().recipe, 9_999);
+}
+
+#[rstest]
+#[case(json!({"verdicts": [{"recipe": 9_999, "stars": 5}]}))]
+#[case(json!({"eaten": [{"recipe": 9_999, "days": 1}]}))]
+#[case(json!({"critique": {"recipe": 9_999, "change": "quicker"}}))]
+fn an_unknown_dish_is_a_fault_of_the_request(#[case] extra: Value) {
+    let (request, assistant) = (request(1.0, extra), &FIXTURE.1);
+    assert_eq!(assistant.answer(&request).unwrap_err().recipe, 9_999);
+    assert_eq!(assistant.plan(&request).unwrap_err().recipe, 9_999);
 }
 
 #[test]
 #[ignore = "needs the prepared artifacts and a trained model"]
 fn real_catalogue_top_ten_never_scales_a_dish_below_a_hundred_grams() {
-    let mut settings = Settings::load(Path::new("settings.toml")).unwrap();
+    let mut settings = SETTINGS.clone();
     settings.pipeline.k = 10;
     let assistant = pack::load(&settings).unwrap();
-    let request = request(&assistant, json!({"left": left(Some(700.0))}));
+    let request = request(1.0, json!({"left": {"kcal": 700.0}}));
     let answer = assistant.answer(&request).unwrap();
     assert_eq!(answer.dishes.len(), 10);
     assert!(answer.dishes.iter().all(|dish| dish.grams >= 100.0));
@@ -418,10 +378,8 @@ fn a_dish_eaten_today_gives_way_and_comes_back_with_time() {
         let eaten = eaten.collect_vec();
         let weights =
             json!({"taste": 0, "nutrition": 1, "effort": 1, "pantry": 0, "novelty": novelty});
-        let request = request(
-            assistant,
-            json!({"weights": weights, "eaten": eaten, "left": left(Some(700.0))}),
-        );
+        let extra = json!({"weights": weights, "eaten": eaten, "left": {"kcal": 700.0}});
+        let request = request(1.0, extra);
         let candidates = assistant.pipeline.retrieve(&request);
         assistant.pipeline.rank(&candidates, &request).unwrap()
     };
@@ -437,7 +395,7 @@ fn a_dish_eaten_today_gives_way_and_comes_back_with_time() {
 fn only_a_disliked_dish_never_comes_back() {
     let (_, assistant, _) = &*FIXTURE;
     let ratings = [(3, 5), (8, 3), (9, 2), (12, 1)];
-    let request = request(assistant, json!({"verdicts": verdicts(&ratings)}));
+    let request = request(1.0, json!({"verdicts": verdicts(&ratings)}));
     let kept = assistant
         .pipeline
         .rank(&assistant.pipeline.retrieve(&request), &request);
@@ -452,7 +410,7 @@ fn only_a_disliked_dish_never_comes_back() {
 fn a_meal_offers_only_the_kinds_of_dishes_it_is_made_of() {
     let (settings, assistant, _) = &*FIXTURE;
     let kinds = |extra| -> BTreeSet<Kind> {
-        let request = request(assistant, extra);
+        let request = request(1.0, extra);
         let ranking = assistant
             .pipeline
             .rank(&assistant.pipeline.retrieve(&request), &request);
@@ -461,7 +419,7 @@ fn a_meal_offers_only_the_kinds_of_dishes_it_is_made_of() {
             .collect()
     };
     let dinner = kinds(json!({"meal": "dinner"}));
-    assert_eq!(dinner, settings.meals.dinner.kinds);
+    assert_eq!(dinner, settings.meals[MealTime::Dinner].kinds);
     assert_eq!(kinds(json!({"meal": "dessert"})), [Kind::Dessert].into());
     assert_eq!(kinds(json!({"meal": "drink"})), [Kind::Drink].into());
     for meal in [dinner.clone(), kinds(json!({"meal": "snack"}))] {

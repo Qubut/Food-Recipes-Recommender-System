@@ -1,6 +1,8 @@
 use approx::assert_abs_diff_eq;
 use food_counsellor::eval::evaluation::{EvaluationConfig, per_person, relevant};
-use polars::prelude::*;
+use polars::prelude::{DataFrame, IntoLazy, df};
+
+use crate::ratings;
 
 fn config() -> EvaluationConfig {
     EvaluationConfig {
@@ -9,20 +11,6 @@ fn config() -> EvaluationConfig {
         k: 3,
         active_from: 2,
     }
-}
-
-fn ratings(rows: &[(u64, u32, u8, i32)]) -> DataFrame {
-    df![
-        "user" => rows.iter().map(|r| r.0).collect::<Vec<_>>(),
-        "recipe" => rows.iter().map(|r| r.1).collect::<Vec<_>>(),
-        "stars" => rows.iter().map(|r| r.2).collect::<Vec<_>>(),
-        "date" => rows.iter().map(|r| r.3).collect::<Vec<_>>(),
-    ]
-    .unwrap()
-    .lazy()
-    .with_column(col("date").cast(DataType::Date))
-    .collect()
-    .unwrap()
 }
 
 fn column(frame: &DataFrame, name: &str) -> Vec<f64> {
@@ -54,9 +42,7 @@ fn scores_agree_with_the_course_metric() {
         0.7653606369886217,
         0.6309297535714575,
     ];
-    for (got, want) in ndcg.iter().zip(expected) {
-        assert_abs_diff_eq!(*got, want, epsilon = 1e-12);
-    }
+    assert_abs_diff_eq!(ndcg[..], expected[..], epsilon = 1e-12);
     assert_eq!(column(&scores, "recall"), [1.0, 0.0, 0.5, 1.0]);
 }
 
@@ -71,8 +57,8 @@ fn silence_scores_zero() {
 
 #[test]
 fn hits_exclude_the_past_and_the_disliked() {
-    let past = ratings(&[(1, 10, 5, 0), (1, 11, 5, 0), (2, 10, 5, 0)]);
-    let future = ratings(&[
+    let past = ratings([(1, 10, 5, 0), (1, 11, 5, 0), (2, 10, 5, 0)]);
+    let future = ratings([
         (1, 10, 5, 9),
         (1, 12, 5, 9),
         (1, 13, 3, 9),

@@ -2,11 +2,10 @@
 //! relaxes over a handful of dishes written out by hand.
 
 use std::collections::BTreeSet;
-use std::path::Path;
 use std::sync::LazyLock;
 
 use assistant::api::Serving;
-use assistant::catalogue::{Catalogue, Kind};
+use assistant::catalogue::{Catalogue, Entry, Kind};
 use assistant::domain::Request;
 use assistant::limits;
 use assistant::meals::Day;
@@ -16,13 +15,12 @@ use assistant::retrieval::Candidates;
 use assistant::taste::Taste;
 use filtering::{Choice, Class, Diet, Dish as Held, Verdict, choice_verdict};
 use food_counsellor::rules::{Row, Rules};
-use food_counsellor::settings::Settings;
+use rstest::rstest;
 use scoring::{earned, missed, shown};
 use serde_json::{Value, json};
 use sprs::CsMatI;
 
-static SETTINGS: LazyLock<Settings> =
-    LazyLock::new(|| Settings::load(Path::new("settings.toml")).unwrap());
+use crate::SETTINGS;
 
 /// The live rules with every ingredient standing for itself, and the largest time and step count
 /// of a handful of dishes as their top.
@@ -30,7 +28,7 @@ static RULES: LazyLock<Rules> = LazyLock::new(|| {
     let mut knowledge = SETTINGS.knowledge.clone();
     knowledge.aliases = "no-aliases.csv".into();
     let mut rules = Rules::load(&knowledge).unwrap();
-    rules.quantile = 1.0;
+    rules.declared.quantile = 1.0;
     rules
 });
 
@@ -45,18 +43,20 @@ const ANY_LIMIT: [&str; 0] = [];
 fn dish(name: &str, directions: &str, ingredients: &[&str]) -> Row {
     let names = ingredients.iter().map(|name| (*name).to_owned());
     Row {
-        recipe: 0,
-        name: name.to_owned(),
-        kind: Kind::Main,
-        slug: String::new(),
-        kcal: 100.0,
-        protein: 0.0,
-        carbohydrates: 0.0,
-        fat: 0.0,
-        minutes: Some(20.0),
-        steps: 3,
-        serving: 100.0,
-        serving_source: Serving::Measured,
+        entry: Entry {
+            recipe: 0,
+            name: name.to_owned(),
+            kind: Kind::Main,
+            slug: String::new(),
+            kcal: 100.0,
+            protein: 0.0,
+            carbohydrates: 0.0,
+            fat: 0.0,
+            minutes: Some(20.0),
+            steps: 3,
+            serving: 100.0,
+            serving_source: Serving::Measured,
+        },
         ingredients: names.collect(),
         directions: Some(directions.to_owned()),
     }
@@ -76,9 +76,10 @@ fn held(ingredient: &str) -> Held {
 
 /// The dishes as a catalogue, numbered in order.
 fn catalogue(dishes: impl IntoIterator<Item = Row>) -> Catalogue {
-    let numbered = (0..)
-        .zip(dishes)
-        .map(|(recipe, dish)| Row { recipe, ..dish });
+    let numbered = (0..).zip(dishes).map(|(recipe, mut dish)| {
+        dish.entry.recipe = recipe;
+        dish
+    });
     RULES.catalogue(numbered.collect()).unwrap()
 }
 
@@ -96,26 +97,22 @@ fn pipeline(catalogue: Catalogue) -> Pipeline {
 
 /// A request for 100 g portions with every weight at `weight` and the fields of `extra`.
 fn request(limits: &[&str], weight: f32, extra: Value) -> Request {
-    let mut request = json!({
-        "limits": limits,
-        "portion": 100.0,
-        "weights": {
-            "taste": weight, "nutrition": weight, "effort": weight, "pantry": weight,
-            "novelty": weight,
-        },
-    });
-    let fields = request.as_object_mut().unwrap();
-    fields.extend(extra.as_object().cloned().unwrap_or_default());
-    serde_json::from_value(request).unwrap()
+    let fixed = crate::request(weight, json!({"limits": limits, "portion": 100.0}));
+    Request {
+        limits: fixed.limits,
+        portion: fixed.portion,
+        ..crate::request(weight, extra)
+    }
 }
 
 /// Energy spans 100 to 300 kcal, time 10 to 50 minutes and steps 2 to 6.
 fn onion_dishes() -> Catalogue {
-    let onion = |kcal, minutes, steps| Row {
-        kcal,
-        minutes: Some(minutes),
-        steps,
-        ..dish("Onion", "Cook.", &["1 onion"])
+    let onion = |kcal, minutes, steps| {
+        let mut onion = dish("Onion", "Cook.", &["1 onion"]);
+        onion.entry.kcal = kcal;
+        onion.entry.minutes = Some(minutes);
+        onion.entry.steps = steps;
+        onion
     };
     catalogue([
         onion(100.0, 10.0, 2),
@@ -158,124 +155,104 @@ fn holds(ingredient: &str, holds: &[Class], lacks: &[Class]) -> bool {
     held != Held::unknown() && holds.iter().all(contains) && !lacks.iter().any(contains)
 }
 
-#[test]
-fn an_ingredient_holds_what_it_is_made_of_and_not_what_its_name_resembles() {
-    let foods: [(&str, &[Class], &[Class]); 5] = [
-        ("1 eggplant", &[], &[Class::Egg]),
-        ("bread crumbs", &[Class::Gluten], &[Class::Alcohol]),
-        ("coconut milk", &[Class::TreeNut], &[Class::Dairy]),
-        ("peanut butter", &[Class::Peanut], &[Class::Dairy]),
-        ("crème fraîche", &[Class::Dairy], &[]),
-    ];
-    let wrong = foods.map(|(food, has, lacks)| (!holds(food, has, lacks)).then_some(food));
-    assert_eq!(wrong, [None; 5]);
+#[rstest]
+#[case("1 eggplant", &[], &[Class::Egg])]
+#[case("bread crumbs", &[Class::Gluten], &[Class::Alcohol])]
+#[case("coconut milk", &[Class::TreeNut], &[Class::Dairy])]
+#[case("peanut butter", &[Class::Peanut], &[Class::Dairy])]
+#[case("crème fraîche", &[Class::Dairy], &[])]
+#[case("butter lettuce", &[], &[Class::Dairy])]
+fn an_ingredient_holds_what_it_is_made_of_and_not_what_its_name_resembles(
+    #[case] food: &str,
+    #[case] has: &[Class],
+    #[case] lacks: &[Class],
+) {
+    assert!(holds(food, has, lacks));
+}
+
+#[rstest]
+#[case::meat(Choice::Diet(Diet::Vegetarian), &["pepperoni", "salami", "italian sausage", "hot dog", "ground venison", "rabbit", "lamb chop"])]
+#[case::sea(Choice::Diet(Diet::Vegetarian), &["calamari", "oyster sauce", "catfish", "caesar dressing"])]
+#[case(Choice::Diet(Diet::Vegan), &["pesto", "mayo", "naan", "honey"])]
+#[case(Choice::Diet(Diet::Halal), &["prosciutto", "bacon grease", "boar", "mirin", "chardonnay", "pale ale"])]
+#[case(Choice::Diet(Diet::Kosher), &["catfish fillet", "calamari", "rabbit", "kielbasa", "shark"])]
+#[case(Choice::Allergy(Class::Gluten), &["macaroni", "breadcrumb", "pita", "beer", "soy sauce", "toast"])]
+#[case(Choice::Allergy(Class::TreeNut), &["pesto", "pinenut", "hazelnut spread", "marzipan"])]
+#[case(Choice::Allergy(Class::Peanut), &["peanut butter", "nut", "trail mix"])]
+#[case(Choice::Allergy(Class::Sesame), &["hummus", "tahini", "bagel"])]
+#[case(Choice::Allergy(Class::Soy), &["mayo", "teriyaki sauce", "tofu", "dark chocolate"])]
+#[case(Choice::Allergy(Class::Egg), &["mayo", "lemon curd", "wonton wrapper", "icing"])]
+#[case(Choice::Allergy(Class::Dairy), &["pesto", "naan", "cream of mushroom soup", "margarine", "icing"])]
+#[case(Choice::Allergy(Class::Fish), &["caesar dressing", "worcestershire sauce", "dashi"])]
+#[case(Choice::Allergy(Class::Shellfish), &["calamari", "oyster sauce", "kimchi"])]
+fn a_choice_keeps_out_the_foods_it_forbids(#[case] choice: Choice, #[case] foods: &[&str]) {
+    let verdicts = foods.iter().map(|food| choice_verdict(choice, &held(food)));
+    let offered = foods.iter().zip(verdicts);
+    let offered = offered.filter(|(_, verdict)| *verdict != Verdict::Forbidden);
+    assert_eq!(offered.collect::<Vec<_>>(), []);
+}
+
+#[rstest]
+fn a_diet_offers_the_foods_it_accepts(
+    #[values(
+        (Diet::Halal, "dijon mustard"),
+        (Diet::Halal, "beef"),
+        (Diet::Halal, "shrimp"),
+        (Diet::Kosher, "ground venison"),
+        (Diet::Kosher, "salmon"),
+        (Diet::Kosher, "pesto")
+    )]
+    (diet, food): (Diet, &str),
+) {
+    let verdict = choice_verdict(Choice::Diet(diet), &held(food));
+    assert_ne!(verdict, Verdict::Forbidden);
+}
+
+#[rstest]
+#[case("Gluten-Free Bread", "rice flour", Verdict::Allowed)]
+#[case("Gluten-Free Bread", "flour", Verdict::Forbidden)]
+#[case("Rice Bread", "rice flour", Verdict::Forbidden)]
+#[case("Wheat-Free Bread", "rice flour", Verdict::Forbidden)]
+#[case("Bread (Gluten Free Optional)", "flour", Verdict::Forbidden)]
+fn a_gluten_free_bread_reaches_the_people_who_need_it_unless_its_list_holds_gluten(
+    #[case] name: &str,
+    #[case] flour: &str,
+    #[case] verdict: Verdict,
+) {
+    let bake = "Knead the bread dough, then let the bread rise.";
+    let held = read(dish(name, bake, &[flour, "salt", "water"]));
+    assert_eq!(
+        choice_verdict(Choice::Allergy(Class::Gluten), &held),
+        verdict
+    );
 }
 
 #[test]
-fn butter_lettuce_is_known_and_carries_no_dairy() {
-    assert!(holds("butter lettuce", &[], &[Class::Dairy]));
+fn a_tin_of_chili_sends_a_vegetarian_to_the_label() {
+    let verdict = choice_verdict(Choice::Diet(Diet::Vegetarian), &held("chili"));
+    assert_eq!(verdict, Verdict::Uncertain);
 }
 
-#[test]
-fn each_diet_keeps_out_the_foods_it_forbids() {
-    let offered = |diet, foods: &[&str]| {
-        let allowed =
-            |food: &&&str| choice_verdict(Choice::Diet(diet), &held(food)) != Verdict::Forbidden;
-        let foods = foods.iter().filter(allowed);
-        foods.map(|food| (*food).to_owned()).collect::<Vec<_>>()
-    };
-    let meat = [
-        "pepperoni",
-        "salami",
-        "italian sausage",
-        "hot dog",
-        "ground venison",
-        "rabbit",
-    ];
-    let sea = ["calamari", "oyster sauce", "catfish", "caesar dressing"];
-    let none: [String; 0] = [];
-    assert_eq!(offered(Diet::Vegetarian, &meat), none);
-    assert_eq!(offered(Diet::Vegetarian, &sea), none);
+#[rstest]
+#[case("Couscous Salad", Class::Gluten)]
+#[case("Broiled Grouper", Class::Fish)]
+#[case("Conch Ceviche", Class::Shellfish)]
+fn a_food_that_only_the_name_gives_away_counts(#[case] name: &str, #[case] class: Class) {
+    let held = read(dish(name, "Mix.", &["onion", "salt"]));
     assert_eq!(
-        offered(Diet::Vegan, &["pesto", "mayo", "naan", "honey"]),
-        none
-    );
-    let forbidden = [
-        "prosciutto",
-        "bacon grease",
-        "boar",
-        "mirin",
-        "chardonnay",
-        "pale ale",
-    ];
-    assert_eq!(offered(Diet::Halal, &forbidden), none);
-    assert_eq!(
-        offered(Diet::Halal, &["dijon mustard", "beef", "shrimp"]).len(),
-        3
-    );
-    let forbidden = ["catfish fillet", "calamari", "rabbit", "kielbasa", "shark"];
-    assert_eq!(offered(Diet::Kosher, &forbidden), none);
-    assert_eq!(
-        offered(Diet::Kosher, &["ground venison", "salmon", "pesto"]).len(),
-        3
+        choice_verdict(Choice::Allergy(class), &held),
+        Verdict::Forbidden
     );
 }
 
 #[test]
-fn an_allergy_keeps_out_the_foods_that_hold_its_allergen() {
-    let foods: [(Class, &[&str]); 9] = [
-        (
-            Class::Gluten,
-            &[
-                "macaroni",
-                "breadcrumb",
-                "pita",
-                "beer",
-                "soy sauce",
-                "toast",
-            ],
-        ),
-        (
-            Class::TreeNut,
-            &["pesto", "pinenut", "hazelnut spread", "marzipan"],
-        ),
-        (Class::Peanut, &["peanut butter", "nut", "trail mix"]),
-        (Class::Sesame, &["hummus", "tahini", "bagel"]),
-        (
-            Class::Soy,
-            &["mayo", "teriyaki sauce", "tofu", "dark chocolate"],
-        ),
-        (
-            Class::Egg,
-            &["mayo", "lemon curd", "wonton wrapper", "icing"],
-        ),
-        (
-            Class::Dairy,
-            &[
-                "pesto",
-                "naan",
-                "cream of mushroom soup",
-                "margarine",
-                "icing",
-            ],
-        ),
-        (
-            Class::Fish,
-            &["caesar dressing", "worcestershire sauce", "dashi"],
-        ),
-        (Class::Shellfish, &["calamari", "oyster sauce", "kimchi"]),
-    ];
-    let offered = foods.map(|(class, foods)| {
-        let allowed = |food: &&&str| {
-            choice_verdict(Choice::Allergy(class), &held(food)) != Verdict::Forbidden
-        };
-        foods
-            .iter()
-            .copied()
-            .filter(|food| allowed(&food))
-            .collect::<Vec<_>>()
-    });
-    assert_eq!(offered, [const { Vec::<&str>::new() }; 9]);
+fn chili_in_the_directions_is_the_pepper() {
+    let held = read(dish(
+        "Rice",
+        "Stir in the chili.",
+        &["rice", "chili pepper"],
+    ));
+    assert_eq!(held, Held::default());
 }
 
 #[test]
@@ -304,7 +281,7 @@ fn what_nobody_eats_is_not_an_ingredient_and_hides_no_allergen() {
 #[test]
 fn only_the_religious_diets_say_what_they_cannot_check() {
     let unchecked = |name: &str| {
-        let views = limits::views(&RULES.unchecked);
+        let views = limits::views(&RULES.declared.unchecked);
         let view = views.iter().find(|view| view.name == name).unwrap();
         view.unchecked.len()
     };
@@ -357,39 +334,25 @@ fn hand_computed_utilities_match_the_candidates() {
     }
 }
 
-#[test]
-fn a_dish_aims_at_what_is_left_of_the_day_or_at_the_smaller_share_of_a_meal() {
-    // A dinner is 0.325 and a breakfast 0.275 of the day, whose defaults are 2200 kcal and 55 g
-    // of protein. Fat is never asked for here, so it has no target.
-    let left = |kcal: f32| json!({"kcal": kcal, "protein": 20.0});
-    for (extra, kcal, protein) in [
-        (json!({"left": left(1500.0)}), 1500.0, Some(20.0)),
-        (
-            json!({"left": left(1500.0), "meal": "dinner"}),
-            715.0,
-            Some(17.875),
-        ),
-        (
-            json!({"left": left(300.0), "meal": "dinner"}),
-            300.0,
-            Some(17.875),
-        ),
-        (
-            json!({"left": left(1500.0), "meal": "dinner", "day_kcal": 1600.0}),
-            520.0,
-            Some(17.875),
-        ),
-        (json!({"meal": "breakfast"}), 605.0, None),
-    ] {
-        let targets = DAY.targets(&request(&ANY_LIMIT, 1.0, extra));
-        assert!((targets.kcal.unwrap() - kcal).abs() < 1e-3, "{targets:?}");
-        let [got, _, fat] = targets.macros;
-        assert_eq!(
-            got.map(|got| (got * 1000.0).round()),
-            protein.map(|want: f32| want * 1000.0)
-        );
-        assert_eq!(fat, None);
-    }
+/// A dinner is 0.325 and a breakfast 0.275 of the day, whose defaults are 2200 kcal and 55 g of
+/// protein. Fat is never asked for here, so it has no target.
+#[rstest]
+#[case(json!({"left": {"kcal": 1500.0, "protein": 20.0}}), 1500.0, Some(20.0))]
+#[case(json!({"left": {"kcal": 1500.0, "protein": 20.0}, "meal": "dinner"}), 715.0, Some(17.875))]
+#[case(json!({"left": {"kcal": 300.0, "protein": 20.0}, "meal": "dinner"}), 300.0, Some(17.875))]
+#[case(json!({"left": {"kcal": 1500.0, "protein": 20.0}, "meal": "dinner", "day_kcal": 1600.0}), 520.0, Some(17.875))]
+#[case(json!({"meal": "breakfast"}), 605.0, None)]
+fn a_dish_aims_at_what_is_left_of_the_day_or_at_the_smaller_share_of_a_meal(
+    #[case] extra: Value,
+    #[case] kcal: f32,
+    #[case] protein: Option<f32>,
+) {
+    let targets = DAY.targets(&request(&ANY_LIMIT, 1.0, extra));
+    assert!((targets.kcal.unwrap() - kcal).abs() < 1e-3, "{targets:?}");
+    let [got, _, fat] = targets.macros;
+    let milli = |grams: f32| (grams * 1000.0).round();
+    assert_eq!(got.map(milli), protein.map(milli));
+    assert_eq!(fat, None);
 }
 
 #[test]
@@ -407,9 +370,10 @@ fn only_the_ratios_of_the_weights_count() {
 fn a_dish_over_the_time_left_is_offered_by_its_excess() {
     // The second exceeds the 30 minutes by 30 and the third by 10. The first fits, and the limit
     // forbids the egg, so neither is offered.
-    let timed = |ingredient, minutes| Row {
-        minutes: Some(minutes),
-        ..dish("Dish", "Cook.", &[ingredient])
+    let timed = |ingredient, minutes| {
+        let mut timed = dish("Dish", "Cook.", &[ingredient]);
+        timed.entry.minutes = Some(minutes);
+        timed
     };
     let pipeline = pipeline(catalogue([
         timed("1 onion", 20.0),
@@ -473,6 +437,7 @@ fn a_swap_is_not_offered_while_the_dish_still_holds_or_mentions_meat() {
 #[test]
 fn every_swap_substitute_is_fully_known() {
     let unknown: BTreeSet<&str> = RULES
+        .declared
         .swaps
         .values()
         .map(String::as_str)
@@ -481,16 +446,20 @@ fn every_swap_substitute_is_fully_known() {
     assert!(unknown.is_empty(), "{unknown:?} have an uncovered word");
 }
 
-#[test]
-fn an_ingredient_at_home_goes_by_every_shorter_name_of_the_same_food() {
-    let is = |name: &str, kind: &str| RULES.foods.names(name).contains(kind);
-    assert!(is("tomato", "tomato"));
-    assert!(is("cherry tomato", "tomato"));
-    assert!(is("long grain rice", "rice"));
-    assert!(is("boneless chicken breast", "chicken breast"));
-    assert!(!is("tomato paste", "tomato"));
-    assert!(!is("rice vinegar", "rice"));
-    assert!(!is("licorice", "rice"));
-    assert!(!is("peanut butter", "butter"));
-    assert!(!is("almond milk", "milk"));
+#[rstest]
+#[case("tomato", "tomato", true)]
+#[case("cherry tomato", "tomato", true)]
+#[case("long grain rice", "rice", true)]
+#[case("boneless chicken breast", "chicken breast", true)]
+#[case("tomato paste", "tomato", false)]
+#[case("rice vinegar", "rice", false)]
+#[case("licorice", "rice", false)]
+#[case("peanut butter", "butter", false)]
+#[case("almond milk", "milk", false)]
+fn an_ingredient_at_home_goes_by_every_shorter_name_of_the_same_food(
+    #[case] name: &str,
+    #[case] kind: &str,
+    #[case] same: bool,
+) {
+    assert_eq!(RULES.foods.names(name).contains(kind), same);
 }

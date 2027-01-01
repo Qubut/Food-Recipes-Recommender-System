@@ -5,13 +5,13 @@
 
 use food_counsellor::pack;
 
-#[path = "../tests/support/mod.rs"]
-mod support;
+#[path = "../tests/app/fixture.rs"]
+mod fixture;
 
 fn main() {
     let dir = tempfile::tempdir().expect("a temporary folder");
-    let settings = support::fixture_settings(&dir);
-    let (assistant, ..) = support::assistant_from(&settings, &dir);
+    let settings = fixture::settings(&dir);
+    let (assistant, _) = fixture::assistant(&settings, &dir);
     let folder = settings.packed.parent().expect("a folder");
     std::fs::create_dir_all(folder).expect("a writable folder");
     pack::save(&assistant, &settings.packed).expect("a writable file");
