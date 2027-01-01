@@ -145,7 +145,7 @@ devenv shell           # open the environment
 verify                 # formatting, lints, tests and proofs
 ```
 
-Run `verify` before a pull request. If an allergy or a diet gives a wrong result, please [correct the food](https://github.com/Qubut/Food-Recipes-Recommender-System/wiki/The-food-tables#correcting-a-food) or open an issue.
+Run `verify` before a pull request. If an allergy or a diet gives a wrong result, please [correct it](https://github.com/Qubut/Food-Recipes-Recommender-System/wiki/The-food-tables#correcting-a-mistake) or open an issue.
 
 ## Credits
 
