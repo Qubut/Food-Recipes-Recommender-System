@@ -1,7 +1,6 @@
 //! Keeps the dataset and the trained model on Hugging Face, so that a clone of the code stays small
 //! and nobody has to train before using the app.
 
-use std::io;
 use std::path::{Path, PathBuf};
 
 use hf_hub::repository::CommitOperation;
@@ -18,8 +17,8 @@ pub enum HubError {
     Client { source: HFError },
     #[snafu(display("cannot download {}", path.display()))]
     Download { path: PathBuf, source: HFError },
-    #[snafu(display("cannot store {}", path.display()))]
-    Store { path: PathBuf, source: io::Error },
+    #[snafu(transparent)]
+    Store { source: std::io::Error },
     #[snafu(display(
         "cannot upload to {repository}; uploading takes an access token of its owner"
     ))]
@@ -28,7 +27,6 @@ pub enum HubError {
 
 /// The repositories on Hugging Face.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct HubConfig {
     /// The dataset on this computer.
     pub database: PathBuf,
@@ -39,7 +37,6 @@ pub struct HubConfig {
 /// One repository, in the version that belongs to this code. A model fits only the dataset it was
 /// trained on, so both stay at a fixed version until somebody uploads anew.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Repository {
     /// Owner and name.
     pub id: String,
@@ -88,9 +85,8 @@ pub fn download(settings: &Settings) -> Result<(), HubError> {
             .local_dir(partial.as_path())
             .send()
             .context(DownloadSnafu { path })?;
-        std::fs::rename(fetched, path)
-            .and_then(|()| std::fs::remove_dir_all(&partial))
-            .context(StoreSnafu { path })
+        fs_err::rename(fetched, path)?;
+        Ok(fs_err::remove_dir_all(&partial)?)
     };
     repositories(settings)
         .into_iter()

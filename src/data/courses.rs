@@ -1,13 +1,16 @@
 //! Labels the recipes of food.com with what each is served as.
 //!
-//! People there tag a recipe with its course, so their recipes can teach the kind of a dish that no
-//! category settles. The result is a table of its own, because the recipe file is too large to keep.
+//! People there tag a recipe with its course. The labelled recipes teach the kind of the dishes that
+//! no category settles.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use assistant::catalogue::Kind;
 use itertools::Itertools;
-use polars::prelude::{DataFrame, Expr, NamedFrom, PolarsResult, Series, col, element, lit};
+use polars::prelude::{
+    DataFrame, Expr, LazyFrame, NamedFrom, PolarsResult, Series, col, element, lit,
+};
 use serde::Deserialize;
 use snafu::ResultExt;
 
@@ -30,17 +33,8 @@ fn labelled(config: &KindConfig) -> PolarsResult<DataFrame> {
     struct Row {
         tags: Vec<String>,
     }
-    let whole = |column| col(column).str().ends_with(lit("]"));
-    let recipes = parquet(&config.source)?
-        // A value in the last column means that the row was cut at the wrong commas.
-        .filter(col("column12").fill_null(lit("")).eq(lit("")))
-        .filter(
-            whole("tags")
-                .and(whole("ingredients"))
-                .and(col("name").is_not_null()),
-        )
-        .select([col("name"), listed("ingredients"), listed("tags")])
-        .collect()?;
+    let columns = ["name", "ingredients", "tags"].map(col);
+    let recipes = recipes(&config.source)?.select(columns).collect()?;
     let kinds = rows::<Row>(&recipes)?;
     let kinds = kinds.iter().map(|row| config.tagged(&row.tags));
     let kinds = kinds.map(|kind| kind.map(|kind| kind.to_string()));
@@ -50,6 +44,26 @@ fn labelled(config: &KindConfig) -> PolarsResult<DataFrame> {
         .drop("tags")?
         .hstack(&[kinds.into()])?
         .filter(&known)
+}
+
+/// The `name`, `steps`, `ingredients` and `tags` of every whole recipe of food.com.
+pub fn recipes(source: &Path) -> PolarsResult<LazyFrame> {
+    let whole = |column| col(column).str().ends_with(lit("]"));
+    let recipes = parquet(source)?
+        // A value in the last column means that the row was cut at the wrong commas.
+        .filter(col("column12").fill_null(lit("")).eq(lit("")))
+        .filter(
+            whole("tags")
+                .and(whole("ingredients"))
+                .and(col("name").is_not_null()),
+        );
+    let columns = [
+        col("name"),
+        col("steps"),
+        listed("ingredients"),
+        listed("tags"),
+    ];
+    Ok(recipes.select(columns))
 }
 
 /// The names in a cell that holds a list as text, each in single or double quotes. The file doubles
@@ -95,22 +109,26 @@ impl KindConfig {
 mod tests {
     use std::path::Path;
 
+    use rstest::rstest;
+
     use super::*;
     use crate::settings::Settings;
 
-    #[test]
-    fn several_courses_settle_nothing_unless_one_goes_with_the_other() {
+    #[rstest]
+    #[case(["desserts", "easy"], Some(Kind::Dessert))]
+    #[case(["easy", "quick"], None)]
+    #[case(["main-dish", "side-dishes"], None)]
+    #[case(["salads", "desserts"], Some(Kind::Dessert))]
+    #[case(["sandwiches", "snacks"], Some(Kind::Main))]
+    #[case(["sandwiches", "desserts"], Some(Kind::Dessert))]
+    #[case(["condiments-etc", "side-dishes"], Some(Kind::Sauce))]
+    #[case(["condiments-etc", "main-dish"], None)]
+    #[case(["salad-dressings", "main-dish"], Some(Kind::Sauce))]
+    fn several_courses_settle_nothing_unless_one_goes_with_the_other(
+        #[case] tags: [&str; 2],
+        #[case] kind: Option<Kind>,
+    ) {
         let config = Settings::load(Path::new("settings.toml")).unwrap().kinds;
-        let kind =
-            |tags: &[&str]| config.tagged(&tags.iter().map(ToString::to_string).collect_vec());
-        assert_eq!(kind(&["desserts", "easy"]), Some(Kind::Dessert));
-        assert_eq!(kind(&["easy"]), None);
-        assert_eq!(kind(&["main-dish", "side-dishes"]), None);
-        assert_eq!(kind(&["salads", "desserts"]), Some(Kind::Dessert));
-        assert_eq!(kind(&["sandwiches", "snacks"]), Some(Kind::Main));
-        assert_eq!(kind(&["sandwiches", "desserts"]), Some(Kind::Dessert));
-        assert_eq!(kind(&["condiments-etc", "side-dishes"]), Some(Kind::Sauce));
-        assert_eq!(kind(&["condiments-etc", "main-dish"]), None);
-        assert_eq!(kind(&["salad-dressings", "main-dish"]), Some(Kind::Sauce));
+        assert_eq!(config.tagged(&tags.map(str::to_owned)), kind);
     }
 }

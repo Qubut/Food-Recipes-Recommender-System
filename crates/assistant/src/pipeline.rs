@@ -34,7 +34,6 @@ pub struct Scored {
 
 /// How many dishes each stage passes on, and how time changes what a dish is worth.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct PipelineConfig {
     /// Liked dishes from which the learned model replaces ingredient similarity.
     pub switch_at: usize,

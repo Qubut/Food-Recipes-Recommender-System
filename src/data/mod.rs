@@ -1,14 +1,14 @@
 //! Turns the recipes handed out in the course and the public rating crawl into two clean tables.
 //!
 //! The sources share no key, so a table says which crawled recipe is which course recipe. A crawled
-//! recipe outside it is left out with its ratings, because giving a rating to the wrong dish is
-//! worse than losing it.
+//! recipe outside it is left out with its ratings.
 
 pub mod courses;
 pub mod kind;
+pub mod mentions;
 pub mod serving;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use polars::prelude::{
     ClosedInterval, DataFrame, DataType, Engine, Expr, IntoLazy, LazyCsvReader, LazyFileListReader,
@@ -40,11 +40,8 @@ pub enum DataError {
         rule: &'static str,
         rows: usize,
     },
-    #[snafu(display("cannot write {}", path.display()))]
-    Create {
-        path: PathBuf,
-        source: std::io::Error,
-    },
+    #[snafu(transparent)]
+    Create { source: std::io::Error },
 }
 
 const RECIPES: &str = "recipes";
@@ -136,13 +133,13 @@ pub(crate) fn parquet(path: &Path) -> PolarsResult<LazyFrame> {
 
 /// Writes `frame` as the parquet table at `path`.
 fn save(table: &'static str, frame: &mut DataFrame, path: &Path) -> Result<(), DataError> {
-    let file = std::fs::File::create(path).context(CreateSnafu { path })?;
+    let file = fs_err::File::create(path)?;
     let written = ParquetWriter::new(file).finish(frame);
     written.map(drop).context(TableSnafu { table })
 }
 
 /// The table at `path`, whose first row names the columns.
-pub(crate) fn csv(path: &Path) -> PolarsResult<LazyFrame> {
+pub fn csv(path: &Path) -> PolarsResult<LazyFrame> {
     LazyCsvReader::new(path_ref(path)).finish()
 }
 

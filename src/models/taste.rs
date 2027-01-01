@@ -38,7 +38,6 @@ use super::{ModelError, ReadbackSnafu, RecordSnafu, TrainingSnafu};
 /// The size of the model and how it is trained. A saved model only loads with the size it was
 /// trained with.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct TasteConfig {
     /// Numbers that describe a dish in each of its two roles.
     pub factors: NonZeroUsize,

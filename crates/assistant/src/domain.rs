@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use derive_more::Display;
+use enum_map::Enum;
 use filtering::Choice;
 use nutype::nutype;
 use serde::{Deserialize, Serialize};
@@ -136,7 +137,7 @@ pub struct Left {
 ///
 /// The nutrition measure aims at this meal's share of the day's allowance, capped by what is
 /// left of the day. The meal also decides which kinds of dishes are offered.
-#[derive(Debug, Display, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Display, Enum, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 #[display(rename_all = "lowercase")]
 pub enum MealTime {

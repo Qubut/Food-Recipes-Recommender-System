@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 
+use enum_map::EnumMap;
 use serde::{Deserialize, Serialize};
 
 use crate::api::Defaults;
@@ -11,7 +12,6 @@ use crate::domain::{Grams, Kcal, MealTime, Request};
 
 /// What one meal is made of.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Meal {
     /// Share of the day's energy and macronutrients the meal aims at.
     pub share: f32,
@@ -19,31 +19,9 @@ pub struct Meal {
     pub kinds: BTreeSet<Kind>,
 }
 
-/// The meals of a day, and what is eaten and drunk between them.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Meals {
-    pub breakfast: Meal,
-    pub lunch: Meal,
-    pub dinner: Meal,
-    pub snack: Meal,
-    pub dessert: Meal,
-    pub drink: Meal,
-}
-
-impl Meals {
-    /// What the meal a request names is made of.
-    pub fn of(&self, meal: MealTime) -> &Meal {
-        match meal {
-            MealTime::Breakfast => &self.breakfast,
-            MealTime::Lunch => &self.lunch,
-            MealTime::Dinner => &self.dinner,
-            MealTime::Snack => &self.snack,
-            MealTime::Dessert => &self.dessert,
-            MealTime::Drink => &self.drink,
-        }
-    }
-}
+/// The meals of a day, and what is eaten and drunk between them. Settings that leave one out do not
+/// load.
+pub type Meals = EnumMap<MealTime, Meal>;
 
 /// What the nutrition measure aims at. A `None` target is not scored.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,7 +44,7 @@ impl Day {
     /// the day; with a meal it is the meal's share of the day, when that is less. Energy has a
     /// target as soon as a meal is named, a macronutrient only when its rest is known.
     pub fn targets(&self, request: &Request) -> Targets {
-        let share = request.meal.map(|meal| self.meals.of(meal).share);
+        let share = request.meal.map(|meal| self.meals[meal].share);
         let day = &self.defaults;
         let kcal = request.left.map(|left| left.kcal.into_inner());
         let of_meal = share.map(|share| {

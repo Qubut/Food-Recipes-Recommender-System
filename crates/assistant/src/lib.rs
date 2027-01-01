@@ -40,7 +40,6 @@ use crate::retrieval::Candidates;
 
 /// The link pattern and the sizes of lists and reasons.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct AssistantConfig {
     /// Link to a dish, with `{slug}` replaced by the dish's slug.
     pub url: String,
@@ -294,8 +293,9 @@ impl Assistant {
             self.pipeline.catalogue.ingredients(recipe)
         )
         .filter(|(place, _)| !served.candidates.owns(**place))
-        .map(|(_, ingredient)| &ingredient.name)
-        .filter(|name| !home.contains(*name))
+        .map(|(_, ingredient)| ingredient)
+        .filter(|ingredient| ingredient.kinds.is_disjoint(home))
+        .map(|ingredient| &ingredient.name)
     }
 
     /// The canonical ingredients a person is assumed to have: the pantry, and each staple whose

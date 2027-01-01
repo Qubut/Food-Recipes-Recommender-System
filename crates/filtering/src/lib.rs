@@ -25,7 +25,7 @@ broadcast use {
 #[derive(Clone, Copy, PartialEq, Eq, StructuralEq)]
 #[cfg_attr(
     feature = "derives",
-    derive(Debug, PartialOrd, Ord, serde::Serialize, serde::Deserialize, strum::Display, strum::VariantArray),
+    derive(Debug, PartialOrd, Ord, serde::Serialize, serde::Deserialize, strum::Display, strum::EnumString, strum::VariantArray),
     serde(rename_all = "snake_case"),
     strum(serialize_all = "snake_case")
 )]

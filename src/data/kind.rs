@@ -1,10 +1,9 @@
 //! What each recipe is served as: a main dish, a dessert, a drink.
 //!
-//! The recipe file does not say it, so a drink could come up as dinner. The portal files part of
-//! the recipes under a category that says it, and on food.com people tag a recipe as a main dish,
-//! a dessert or a drink.
-//! A recipe that neither of them settles takes the kind whose labelled recipes use the same words
-//! in their names and the same ingredients (multinomial naive Bayes).
+//! The portal files part of the recipes under a category that says it. Every other recipe takes the
+//! kind whose labelled recipes use the same words in their names and the same ingredients
+//! (multinomial naive Bayes). The labelled recipes are those of the portal and the tagged ones of
+//! food.com.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -22,7 +21,6 @@ use crate::settings::Settings;
 
 /// Where the labelled recipes are, and what is served under each category.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct KindConfig {
     /// The portal's own categories: a table of `slug` and `category`.
     pub labels: PathBuf,
@@ -206,6 +204,8 @@ fn kinds(
 mod tests {
     use std::path::Path;
 
+    use assistant::domain::MealTime;
+
     use super::*;
     use crate::data::Tables;
 
@@ -252,7 +252,7 @@ mod tests {
             .iter()
             .map(|&place| (labelled[place].1.unwrap(), found[place]));
         let pairs = pairs.collect_vec();
-        let dinner = &settings.meals.dinner.kinds;
+        let dinner = &settings.meals[MealTime::Dinner].kinds;
         let share = |of: &dyn Fn(Kind) -> bool, taken: &dyn Fn(Kind, Kind) -> bool| {
             let of = pairs.iter().filter(|(kind, _)| of(*kind)).collect_vec();
             let taken = of.iter().filter(|(kind, found)| taken(*kind, *found));

@@ -13,7 +13,6 @@ use crate::domain::Verdict;
 
 /// Settings for [`Content::scores`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ContentConfig {
     /// Star rating that weighs a dish at zero. Dishes rated above it pull their
     /// neighbours up, dishes rated below it push them down.

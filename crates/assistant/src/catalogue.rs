@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use derive_more::Display;
+use derive_more::{Deref, Display};
 use filtering::{Choice, Dish as Held, Verdict};
 use serde::{Deserialize, Serialize};
 use snafu::{OptionExt, Snafu};
@@ -41,9 +41,9 @@ pub enum Kind {
     Sauce,
 }
 
-/// One dish. Nutrition is per 100 g.
+/// What the recipe table says about one dish. Nutrition is per 100 g.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Recipe {
+pub struct Entry {
     /// The dish's number, which is its place in the catalogue.
     pub recipe: u32,
     pub name: String,
@@ -55,19 +55,26 @@ pub struct Recipe {
     pub fat: f32,
     pub minutes: Option<f32>,
     pub steps: u32,
-    /// How little work it is, as a share of [`scoring::FULL`]: half for its minutes and half for
-    /// its steps, each judged among all dishes.
-    pub effort: u32,
     /// Grams of the dish's own serving.
     pub serving: f32,
     pub serving_source: Serving,
+}
+
+/// One dish, with everything about it that holds for all requests worked out.
+#[derive(Debug, Clone, Deref, Serialize, Deserialize)]
+pub struct Recipe {
+    #[deref]
+    pub entry: Entry,
+    /// How little work it is, as a share of [`scoring::FULL`]: half for its minutes and half for
+    /// its steps, each judged among all dishes.
+    pub effort: u32,
     /// Places in [`Catalogue::ingredients`], each once and in order.
     pub ingredients: Vec<u32>,
     /// Place in [`Catalogue::held`].
     pub held: u32,
 }
 
-impl Recipe {
+impl Entry {
     /// Grams this dish is eaten at: the requested portion, or its own serving.
     pub fn grams(&self, request: &Request) -> f32 {
         request

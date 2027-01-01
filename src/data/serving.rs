@@ -19,7 +19,6 @@ use crate::settings::Settings;
 
 /// The rules that measure a serving.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ServingConfig {
     /// Share of a macronutrient's expected value that the serving may differ by.
     pub relative_tolerance: f64,

@@ -1,23 +1,22 @@
 //! Baselines that need no content: popularity and item-to-item collaborative filtering.
 //!
 //! Both count only liked ratings. The evaluation holds the learned taste and the ingredient
-//! similarity against these two, because a model that cannot beat them is not worth its training.
+//! similarity against these two.
 
 use std::num::NonZeroUsize;
 
 use itertools::{Itertools, izip};
 use ndarray::Array1;
-use polars::prelude::{DataFrame, DataType, IntoLazy, col, lit};
+use polars::prelude::{DataFrame, DataType, col, lit};
 use serde::Deserialize;
 use sprs::CsVecViewI;
 
 use super::ModelError;
-use super::likes::liked;
+use super::likes::{self, liked};
 use super::sparse::{self, Csr};
 
 /// Settings for [`Popular`].
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct PopularConfig {
     /// Days after which a like counts half as much as the newest one; `inf` counts every like
     /// fully.
@@ -74,7 +73,6 @@ impl Popular {
 
 /// Settings for [`ItemKnn`].
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct ItemKnnConfig {
     /// Most similar dishes kept for each dish.
     pub neighbours: usize,
@@ -101,21 +99,8 @@ impl ItemKnn {
         recipes: usize,
         config: &ItemKnnConfig,
     ) -> Result<Self, ModelError> {
-        let likes = liked(ratings)
-            .group_by([col("user"), col("recipe")])
-            .agg([])
-            .collect()?;
-        let users = likes.column("user")?.n_unique()?;
-        let incidence = likes
-            .lazy()
-            .select([
-                sparse::position("user").alias("row"),
-                col("recipe").alias("col"),
-                lit(1.0f32).alias("value"),
-            ])
-            .collect()?;
-        let incidence = sparse::csr(&incidence, (users, recipes))?;
-        let by_item = incidence.transpose_view().to_csr();
+        let likes = likes::matrix(ratings, recipes)?;
+        let by_item = likes.transpose_view().to_csr();
         let people = by_item
             .outer_iterator()
             .map(|dish| dish.nnz() as f32)
@@ -138,7 +123,7 @@ impl ItemKnn {
             .step_by(config.block_rows.get())
             .flat_map(|first| {
                 let last = (first + config.block_rows.get()).min(recipes);
-                let shared = &by_item.slice_outer(first..last) * &incidence;
+                let shared = &by_item.slice_outer(first..last) * &likes;
                 izip!(first..last, shared.outer_iterator())
                     .flat_map(strongest)
                     .collect_vec()

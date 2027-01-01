@@ -19,7 +19,6 @@ use super::{EmbedderSnafu, ModelError, ReadbackSnafu};
 
 /// Where the matches are kept and when two recipes count as the same.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct MatchingConfig {
     pub table: PathBuf,
     /// Least similarity of the same recipe in two sources. Equal texts have a similarity of one.

@@ -2,10 +2,10 @@
 
 use assistant::domain::LIKED_FROM;
 use assistant::likes::Likes;
-use itertools::izip;
-use polars::prelude::{DataFrame, IntoLazy, LazyFrame, PolarsResult, col, len, lit};
+use polars::prelude::{DataFrame, IntoLazy, LazyFrame, col, lit};
 
-use super::sparse;
+use super::ModelError;
+use super::sparse::{self, Csr};
 
 /// The rows of a rating table that are likes.
 pub fn liked(ratings: &DataFrame) -> LazyFrame {
@@ -13,21 +13,30 @@ pub fn liked(ratings: &DataFrame) -> LazyFrame {
     ratings.filter(col("stars").gt_eq(lit(LIKED_FROM)))
 }
 
-/// Who liked each of `recipes` dishes. Somebody who liked a single dish is left out, because they
-/// can never have liked two.
-pub fn build(ratings: &DataFrame, recipes: usize) -> PolarsResult<Likes> {
+/// One row for each person who liked a dish and one column for each of `recipes` dishes, with a 1
+/// where the person liked the dish.
+pub fn matrix(ratings: &DataFrame, recipes: usize) -> Result<Csr, ModelError> {
     let likes = liked(ratings)
         .group_by([col("user"), col("recipe")])
         .agg([])
-        .filter(len().over([col("user")])?.gt(lit(1)))
-        .select([col("recipe"), sparse::position("user").alias("person")])
+        .select([
+            sparse::position("user").alias("row"),
+            col("recipe").alias("col"),
+            lit(1.0f32).alias("value"),
+        ])
         .collect()?;
-    let dishes = likes.column("recipe")?.u32()?.into_no_null_iter();
-    let people = likes.column("person")?.u32()?.into_no_null_iter();
-    let mut liked_by = vec![Vec::new(); recipes];
-    izip!(dishes, people).for_each(|(dish, person)| liked_by[dish as usize].push(person));
-    liked_by
-        .iter_mut()
-        .for_each(|people| people.sort_unstable());
-    Ok(Likes(liked_by))
+    let people = likes.column("row")?.n_unique()?;
+    sparse::csr(&likes, (people, recipes))
+}
+
+/// Who liked each of `recipes` dishes. Somebody who liked a single dish is left out, because they
+/// can never have liked two.
+pub fn build(ratings: &DataFrame, recipes: usize) -> Result<Likes, ModelError> {
+    let dishes = col("recipe").n_unique().over([col("user")])?;
+    let several = liked(ratings).filter(dishes.gt(lit(1))).collect()?;
+    let liked_by = matrix(&several, recipes)?.transpose_view().to_csr();
+    let people = liked_by.outer_iterator();
+    Ok(Likes(
+        people.map(|people| people.indices().to_vec()).collect(),
+    ))
 }

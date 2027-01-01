@@ -4,14 +4,13 @@
 //! shown a dish they already rated, and a person without a past gets the popular dishes
 //! from every method, because none of them knows anything about that person.
 
-use std::collections::HashSet;
-
 use assistant::domain::{Stars, Verdict};
 use itertools::{Itertools, izip};
 use polars::prelude::{
-    DataFrame, DataType, IntoLazy, JoinArgs, JoinType, PolarsError, SortMultipleOptions, col,
-    concat, df, lit,
+    DataFrame, DataType, IntoLazy, LazyFrame, PolarsError, SortMultipleOptions, col, concat, df,
+    lit,
 };
+use rayon::prelude::*;
 use serde::Deserialize;
 
 use crate::eval::evaluation::{EvaluationConfig, by_group, per_person, relevant};
@@ -21,7 +20,6 @@ use crate::models::{Methods, ModelError, content};
 
 /// How many people a comparison judges, which decides how long it takes and how steady its means are.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct BenchmarkConfig {
     /// People judged per group, spread evenly over the group.
     pub people: u32,
@@ -29,10 +27,134 @@ pub struct BenchmarkConfig {
     pub batch: usize,
 }
 
-struct Person {
-    user: u64,
-    liked: Vec<u32>,
-    verdicts: Vec<Verdict>,
+/// Somebody who liked a dish in the judged period, as every method knows them: by what they rated
+/// before it.
+pub struct Person {
+    pub user: u64,
+    /// The liked dishes that describe the person to the taste model, latest first.
+    pub liked: Vec<u32>,
+    /// Every earlier rating, latest first.
+    pub verdicts: Vec<Verdict>,
+}
+
+impl Person {
+    /// Every dish the person liked, for the methods that have no limit on the past they read.
+    pub fn likes(&self) -> Vec<u32> {
+        self.verdicts.iter().filter_map(Verdict::liked).collect()
+    }
+}
+
+/// A score of every dish for each of the people, by which a method ranks the catalogue.
+pub type Scorer<'a> = dyn Fn(&[Person]) -> Result<Vec<Vec<f32>>, ModelError> + 'a;
+
+/// A scorer that looks at one person at a time.
+pub fn each<S>(score: S) -> impl Fn(&[Person]) -> Result<Vec<Vec<f32>>, ModelError>
+where
+    S: Fn(&Person) -> Result<Vec<f32>, ModelError> + Sync,
+{
+    move |people| people.par_iter().map(&score).collect()
+}
+
+/// The judged people of one period with the dishes to find, so that every method faces the same
+/// question.
+pub struct Judge {
+    /// Those who liked a dish before the period come first.
+    people: Vec<Person>,
+    hits: LazyFrame,
+    novelty: LazyFrame,
+    favourites: Vec<f32>,
+    k: u32,
+    batch: usize,
+}
+
+/// The lists of one method (`user`, `place`, `recipe`) and the scores of each person.
+pub struct Judged {
+    pub lists: DataFrame,
+    pub scores: DataFrame,
+}
+
+impl Judge {
+    pub fn new(
+        recipes: usize,
+        past: &DataFrame,
+        future: &DataFrame,
+        methods: &Methods,
+        evaluation: &EvaluationConfig,
+        config: &BenchmarkConfig,
+    ) -> Result<Self, ModelError> {
+        let hits = relevant(past, future, evaluation).collect()?;
+        let chosen = chosen(&hits, config.people)?;
+        let popular = Popular::fit(past, recipes, &methods.popular)?;
+        let novelty = df![
+            "recipe" => (0..recipes as u32).collect::<Vec<_>>(),
+            "novelty" => popular.novelty().to_vec(),
+        ]?;
+        Ok(Self {
+            people: people(past, &chosen, methods)?,
+            hits: hits
+                .lazy()
+                .semi_join(chosen.lazy(), col("user"), col("user")),
+            novelty: novelty.lazy(),
+            favourites: popular.scores().to_vec(),
+            k: evaluation.k,
+            batch: config.batch,
+        })
+    }
+
+    /// Everybody whose lists are judged.
+    pub fn people(&self) -> &[Person] {
+        &self.people
+    }
+
+    /// The popularity of every dish, which stands in for the taste of a person without a past.
+    pub fn favourites(&self) -> &[f32] {
+        &self.favourites
+    }
+
+    /// Shows everybody the best unrated dishes by `score` and scores the lists.
+    pub fn judge(&self, score: &Scorer) -> Result<Judged, ModelError> {
+        let lists = self.lists(score)?;
+        let scores = per_person(
+            lists.clone().lazy(),
+            self.hits.clone(),
+            self.novelty.clone(),
+            self.k,
+        )?;
+        Ok(Judged { lists, scores })
+    }
+
+    fn lists(&self, score: &Scorer) -> Result<DataFrame, ModelError> {
+        let best = |(person, mut scores): (&Person, Vec<f32>)| {
+            let rated = person.verdicts.iter();
+            rated.for_each(|rated| scores[rated.recipe as usize] = f32::NEG_INFINITY);
+            let best = izip!(0_u32.., scores).k_largest_by(self.k as usize, |a, b| {
+                a.1.total_cmp(&b.1).then(b.0.cmp(&a.0))
+            });
+            izip!(1_u32.., best)
+                .map(|(place, (recipe, _))| (person.user, place, recipe))
+                .collect_vec()
+        };
+        // Nobody without a liked dish is asked about: they all see the popular dishes.
+        let known = self
+            .people
+            .partition_point(|person| !person.liked.is_empty());
+        let (known, new) = self.people.split_at(known);
+        let rows = known
+            .chunks(self.batch)
+            .map(|group| {
+                let scores = score(group)?;
+                let rows = group.par_iter().zip(scores).flat_map_iter(best);
+                Ok(rows.collect::<Vec<_>>())
+            })
+            .collect::<Result<Vec<_>, ModelError>>()?;
+        let popular = new
+            .par_iter()
+            .map(|person| (person, self.favourites.clone()));
+        let popular: Vec<_> = popular.flat_map_iter(best).collect();
+        let (user, place, recipe): (Vec<_>, Vec<_>, Vec<_>) =
+            rows.into_iter().flatten().chain(popular).multiunzip();
+        Ok(df!["user" => user, "place" => place, "recipe" => recipe]?)
+    }
 }
 
 /// Mean scores per method and group for what people liked in `future`, given `past`.
@@ -45,67 +167,32 @@ pub fn compare(
     evaluation: &EvaluationConfig,
     config: &BenchmarkConfig,
 ) -> Result<DataFrame, ModelError> {
-    let hits = relevant(past, future, evaluation).collect()?;
-    let chosen = chosen(&hits, config.people)?;
-    let hits = hits.lazy().join(
-        chosen.clone().lazy().select([col("user")]),
-        [col("user")],
-        [col("user")],
-        JoinArgs::new(JoinType::Semi),
-    );
-    let people = people(past, &chosen, methods)?;
-
     let count = recipes.height();
-    let popular = Popular::fit(past, count, &methods.popular)?;
+    let judge = Judge::new(count, past, future, methods, evaluation, config)?;
     let item_knn = ItemKnn::fit(past, count, &methods.item_knn)?;
     let content = content::build(recipes)?;
-    let favourites = popular.scores().to_vec();
-    let novelty = df![
-        "recipe" => (0..count as u32).collect::<Vec<_>>(),
-        "novelty" => popular.novelty().to_vec(),
-    ]?;
-
-    type Score<'a> = Box<dyn Fn(&[Person]) -> Result<Vec<Vec<f32>>, ModelError> + 'a>;
-    let each = |score: &dyn Fn(&Person) -> Result<Vec<f32>, ModelError>, people: &[Person]| {
-        people.iter().map(score).collect::<Result<Vec<_>, _>>()
-    };
-    let contenders: [(&str, Score); 4] = [
+    let contenders: [(&str, Box<Scorer>); 4] = [
         (
             "most popular",
-            Box::new(|people| Ok(vec![favourites.clone(); people.len()])),
+            Box::new(each(|_| Ok(judge.favourites().to_vec()))),
         ),
         (
             "item kNN",
-            Box::new(|people| each(&|p| Ok(item_knn.scores(&p.liked)?.to_vec()), people)),
+            Box::new(each(|p| Ok(item_knn.scores(&p.likes())?.to_vec()))),
         ),
         (
             "ingredients",
-            Box::new(|people| {
-                each(
-                    &|p| Ok(content.scores(&p.verdicts, &methods.content)?),
-                    people,
-                )
-            }),
+            Box::new(each(|p| Ok(content.scores(&p.verdicts, &methods.content)?))),
         ),
         (
             "taste (BPR)",
-            Box::new(|people| {
-                let liked = people.iter().map(|p| p.liked.clone()).collect_vec();
-                taste.scores(&liked)
-            }),
+            Box::new(|people| taste.scores(&people.iter().map(|p| p.liked.clone()).collect_vec())),
         ),
     ];
-
     let tables = contenders
         .into_iter()
         .map(|(name, score)| {
-            let lists = lists(&people, &favourites, evaluation.k, config.batch, &score)?;
-            let scores = per_person(
-                lists.clone().lazy(),
-                hits.clone(),
-                novelty.clone().lazy(),
-                evaluation.k,
-            )?;
+            let Judged { lists, scores } = judge.judge(&score)?;
             let covered = lists.column("recipe")?.n_unique()? as f64 / count as f64;
             Ok(by_group(scores)
                 .with_columns([lit(name).alias("method"), lit(covered).alias("coverage")]))
@@ -176,36 +263,6 @@ fn people(
                 verdicts,
             }
         })
+        .sorted_by_key(|person| person.liked.is_empty())
         .collect())
-}
-
-/// The best `k` unrated dishes of each person, by place.
-type Scorer<'a> = dyn Fn(&[Person]) -> Result<Vec<Vec<f32>>, ModelError> + 'a;
-
-fn lists(
-    people: &[Person],
-    favourites: &[f32],
-    k: u32,
-    batch: usize,
-    score: &Scorer,
-) -> Result<DataFrame, ModelError> {
-    let best = |(person, scores): (&Person, Vec<f32>)| {
-        let scores = match person.liked.is_empty() {
-            true => favourites,
-            false => &scores,
-        };
-        let seen: HashSet<u32> = person.verdicts.iter().map(|v| v.recipe).collect();
-        let best = izip!(0_u32.., scores)
-            .filter(|(recipe, _)| !seen.contains(recipe))
-            .k_largest_by(k as usize, |a, b| a.1.total_cmp(b.1).then(b.0.cmp(&a.0)));
-        izip!(1_u32.., best)
-            .map(|(place, (recipe, _))| (person.user, place, recipe))
-            .collect_vec()
-    };
-    let rows = people
-        .chunks(batch)
-        .map(|group| Ok(izip!(group, score(group)?).flat_map(best).collect_vec()))
-        .collect::<Result<Vec<_>, ModelError>>()?;
-    let (user, place, recipe): (Vec<_>, Vec<_>, Vec<_>) = rows.into_iter().flatten().multiunzip();
-    Ok(df!["user" => user, "place" => place, "recipe" => recipe]?)
 }

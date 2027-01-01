@@ -45,7 +45,7 @@ impl<'a> Candidates<'a> {
         let criticised = criticised.map(|dish| catalogue.recipes[dish as usize].kind);
         let of_meal = |kind: Kind| match (criticised, request.meal) {
             (Some(criticised), _) => kind == criticised,
-            (None, Some(meal)) => pipeline.day.meals.of(meal).kinds.contains(&kind),
+            (None, Some(meal)) => pipeline.day.meals[meal].kinds.contains(&kind),
             (None, None) => true,
         };
         // Rounding up never lets a portion pass a limit it exceeds.

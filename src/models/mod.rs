@@ -52,7 +52,6 @@ pub enum ModelError {
 
 /// Settings of every model, shared so that the live ranking uses what the evaluation judged.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Methods {
     pub taste: TasteConfig,
     pub content: ContentConfig,

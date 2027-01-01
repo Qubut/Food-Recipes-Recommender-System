@@ -35,11 +35,8 @@ pub enum PackError {
         path: PathBuf,
         source: std::io::Error,
     },
-    #[snafu(display("cannot write {}", path.display()))]
-    Write {
-        path: PathBuf,
-        source: std::io::Error,
-    },
+    #[snafu(transparent)]
+    Write { source: std::io::Error },
     #[snafu(display("{} is of another version; run `food-counsellor pack` again", path.display()))]
     Format { path: PathBuf, source: FormatError },
 }
@@ -72,9 +69,9 @@ pub fn build(settings: &Settings, tables: &Tables, taste: &Taste) -> Result<Assi
             config: settings.pipeline.clone(),
             catalogue,
         },
-        likes: likes::build(&tables.ratings, dishes).context(TableSnafu)?,
+        likes: likes::build(&tables.ratings, dishes)?,
         aliases: rules.aliases,
-        unchecked: rules.unchecked,
+        unchecked: rules.declared.unchecked,
     })
 }
 
@@ -93,7 +90,7 @@ pub fn load(settings: &Settings) -> Result<Assistant, PackError> {
 /// that wrote it.
 pub fn save(assistant: &Assistant, path: &Path) -> Result<(), PackError> {
     let bytes = assistant.to_bytes().context(FormatSnafu { path })?;
-    std::fs::write(path, bytes).context(WriteSnafu { path })
+    Ok(fs_err::write(path, bytes)?)
 }
 
 /// The assistant [`save`] wrote to `path`.

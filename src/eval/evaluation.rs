@@ -12,7 +12,6 @@ use crate::models::likes::liked;
 
 /// Where the past ends, and how a list is judged against what came after.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct EvaluationConfig {
     /// Share of all ratings that lies before the validation period.
     pub train_share: f64,
